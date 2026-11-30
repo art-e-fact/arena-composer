@@ -19,10 +19,20 @@ extra_css = ["docs/site/artefacts.css"]
 # internals under docs/ are read.
 nav = [
   { "Overview" = "README.md" },
-  { "Guide" = [
+  { "Start" = [
+    "guide/get-started.md",
     "guide/how-it-works.md",
+  ] },
+  { "Writing a spec" = [
+    "guide/specs.md",
+    "guide/assets.md",
+    "guide/layouts.md",
+    "guide/errors.md",
+  ] },
+  { "Tools" = [
     "guide/editor.md",
     "guide/agents.md",
+    "guide/commands.md",
   ] },
   "CHANGELOG.md",
 ]

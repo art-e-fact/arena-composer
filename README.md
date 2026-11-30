@@ -7,6 +7,11 @@
 
 #### A visual editor, headless renderer and MCP server for authoring [IsaacLab-Arena YAML environment specs.](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/concepts/environment/environment_definition.html)
 
+A spec is a YAML description of a scene and a task: the robot, the background and the objects, how
+the objects relate to each other, and what the robot has to do. Arena's solver turns the relations
+into positions, a layout, and arena-composer shows you that layout in seconds, without starting
+Isaac Sim.
+
 > [!WARNING]
 > Under heavy development. Expect the commands, the visual editor and the MCP tools to change
 > between releases, and things to break.
@@ -38,13 +43,11 @@ https://github.com/user-attachments/assets/e12f425a-10ce-4ce5-8244-f8821096652d
 
 - [Highlights](#highlights)
 - [Commands](#commands)
-- [How it works](#how-it-works)
+- [The guide](#the-guide)
 - [Compared with Arena's Agentic Environment Generation](#compared-with-arenas-agentic-environment-generation)
 - [Install](#install)
     - [Which Arena it runs on](#which-arena-it-runs-on)
 - [Developing](#developing)
-    - [The showcase on Artefacts](#the-showcase-on-artefacts)
-    - [The Isaac Sim comparison on Artefacts](#the-isaac-sim-comparison-on-artefacts)
 - [License](#license)
 
 ## Highlights
@@ -60,8 +63,8 @@ https://github.com/user-attachments/assets/e12f425a-10ce-4ce5-8244-f8821096652d
 
 - `arena-view <spec>.yaml` opens the visual editor, a window with the layout Arena solves for the
   spec in 3D, beside a form that edits the spec.
-- `arena-mcp` is an MCP server whose tools search assets, add and remove objects, and describe and
-  render the solved layout.
+- `arena-mcp` is an [MCP](https://modelcontextprotocol.io) server: it gives an AI coding agent tools
+  that search assets, add and remove objects, and describe and render the solved layout.
 - `arena-render <spec>.yaml...` draws the solved layout headless, a PNG per `--view`: `default`
   (perspective), or orthographic `top`, `front` and `side`. It needs no display, and a machine
   with no GPU draws through Mesa's lavapipe.
@@ -69,31 +72,44 @@ https://github.com/user-attachments/assets/e12f425a-10ce-4ce5-8244-f8821096652d
 - `arena-composer new environments/tasks/<name>.yaml` starts a spec: a task, and the scene it
   includes, holding a pick-and-place that validates, solves and builds.
 
-A project that registers its own assets or kinds names the modules that do it with
-`--import MODULE`, or in `ARENA_COMPOSER_IMPORTS`, separated by `:`.
+A project that registers its own assets or kinds names the modules that do it: with
+`--import MODULE` on `arena-view`, `arena-render` and `arena-resolve-layout`, and with
+`init --import MODULE` for the MCP server
+([Your project's assets and kinds](guide/assets.md#your-projects-assets-and-kinds)).
 
-## How it works
+## The guide
 
 The YAML is the source of truth: the visual editor, your agent's MCP tools and your text editor all
 change the same files, and the view follows whichever one did. Edits from the editor and the tools
 are checked before they are written, Arena's own solver places the objects, and a lightweight Rust
 renderer draws them, so Isaac Sim never loads.
 
-The guide goes further: [how it works](guide/how-it-works.md), [the visual editor](guide/editor.md)
-and [working with an agent](guide/agents.md).
+The [guide](https://art-e-fact.github.io/arena-composer/) covers each part on a page of its own:
+
+- [Get started](guide/get-started.md): a first spec, from a new file to a checked layout.
+- [How it works](guide/how-it-works.md): the whole picture on one page.
+- [Specs](guide/specs.md): what a spec holds.
+- [Assets](guide/assets.md): what a spec can name, and where it comes from.
+- [Layouts and checks](guide/layouts.md): the layouts a spec gives, and what is checked in each.
+- [Errors](guide/errors.md): what happens when a spec is wrong.
+- [The visual editor](guide/editor.md): the window, the cards, the asset browser and the graph.
+- [Working with an agent](guide/agents.md): the MCP server, the skill and its tools.
+- [Commands](guide/commands.md): `arena-render`, `arena-resolve-layout` and `arena-composer`.
 
 ## Compared with Arena's Agentic Environment Generation
 
-Arena's [Agentic Environment Generation](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/concepts/agentic_environment_generation/index.html)
-(experimental) works on the same specs, and a spec it generates opens here like any other.
+Arena's [Agentic Environment Generation](https://github.com/isaac-sim/IsaacLab-Arena/tree/main/isaaclab_arena/agentic_environment_generation)
+works on the same specs, and a spec it generates opens here like any other. Arena now calls that
+pipeline legacy, and has removed its page from the docs.
 
 <table>
   <tr><th></th><th>Agentic Environment Generation</th><th>arena-composer</th></tr>
-  <tr><th>Starts from</th><td>a natural-language prompt</td><td>a spec you already have</td></tr>
+  <tr><th>Starts from</th><td>a natural-language prompt</td><td>a spec you have, or the one <code>arena-composer new</code> writes</td></tr>
   <tr><th>3D view</th>
     <td>a sim preview in Isaac Sim: builds the environment and records a zero-action rollout</td>
     <td>a lightweight Rust renderer, live as the spec changes, and headless PNG renders; no physics</td></tr>
-  <tr><th>Spatial graph</th><td colspan="2" align="center">objects as nodes with their pictures, relations as edges</td></tr>
+  <tr><th>Spatial graph</th><td>objects as nodes, relations as edges</td>
+    <td>the same, with each object's picture on its node</td></tr>
   <tr><th>Placement</th><td colspan="2" align="center">Arena's relation solver</td></tr>
   <tr><th>Assets</th><td colspan="2" align="center">Arena's registry, plus NVIDIA's SimReady props</td></tr>
   <tr><th>Editing</th><td>the YAML as text, validated as you type</td>
@@ -103,7 +119,7 @@ Arena's [Agentic Environment Generation](https://isaac-sim.github.io/IsaacLab-Ar
   <tr><th>The model sees</th><td>the catalogs and validation errors</td>
     <td>also where the solver put things, and renders</td></tr>
   <tr><th>An invalid spec</th><td>retried, then handed back with its errors</td>
-    <td>refused; the files stay as they were</td></tr>
+    <td>an edit that would make one is refused; the files stay as they were</td></tr>
   <tr><th>Tasks and relations</th><td>a list Arena picks: three tasks, six relations</td><td>every registered one</td></tr>
 </table>
 
@@ -113,26 +129,22 @@ A project made from the [template](https://github.com/art-e-fact/artefacts-arena
 none of this: its `source setup.sh` installs a pinned release and runs `init`. The steps below add
 arena-composer to an Arena install of your own.
 
-Into the venv [Arena is installed](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/quickstart/installation.html) in, from [PyPI](https://pypi.org/project/arena-composer/). `isaaclab_arena` is not on PyPI, so
-the package goes where Arena already is. Linux x86_64, Python 3.12 or newer.
+Install it from [PyPI](https://pypi.org/project/arena-composer/) into the virtual environment
+[Arena is installed](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/quickstart/installation.html)
+in. `isaaclab_arena` is not on PyPI, so the package goes where Arena already is. It needs Linux on
+x86_64, and Python 3.12 or newer.
 
 ```bash
 uv pip install --python <Arena's venv>/bin/python arena-composer
 ```
 
-Then point the project's agent clients at the MCP server. `init` writes `bin/arena-mcp` and the
-configs Claude Code, VS Code and Cursor read, keeping any that already exist:
+Then set your project up for your agent. `init` writes the files that point Claude Code, VS Code
+and Cursor at the MCP server, and links the `author-arena-spec` skill, the procedure an agent
+follows to write a spec with the MCP tools ([Set up](guide/agents.md#set-up)):
 
 ```bash
 <Arena's venv>/bin/arena-composer init <project>
 ```
-
-An MCP client starts the server with almost no environment, so `init --import MODULE` writes
-`ARENA_COMPOSER_IMPORTS` into `bin/arena-mcp` itself.
-
-`init` also links the `author-arena-spec` skill into `.agents/skills/` and `.claude/skills/`. The
-skill is the procedure an agent follows to write a spec with the MCP tools, through to every
-sampled layout passing.
 
 ### Which Arena it runs on
 
@@ -158,44 +170,13 @@ Arena's `main` places by it.
 
 See [AGENTS.md](AGENTS.md) and [docs/](docs/).
 
-### The showcase on Artefacts
-
 <!-- showcase.png -->
 <a href="https://github.com/user-attachments/assets/a82d5e72-f245-4f24-9e4c-f698a74dd346"><img src="https://github.com/user-attachments/assets/a82d5e72-f245-4f24-9e4c-f698a74dd346" alt="Six showcase environments, drawn by arena-render: an AgiBot, a Galbot and a DROID in Lightwheel kitchens, a KUKA arm over a bench of hand tools, a DROID in a Replicator kitchen, and a GR1's kitchen from above"></a>
 
-The [showcase](docs/development.md#the-showcase) builds about twenty environments and draws each
-from four views. [artefacts.yaml](artefacts.yaml) runs it as an
-[Artefacts](https://app.artefacts.com/artefacts/arena-composer) job, so every run checks two ways:
-an environment that does not build or draw fails its test, and the pictures show at a glance
-whether the rest still look right.
-
-From this repo's root, with Arena's venv active and this checkout installed in it:
-
-```bash
-artefacts config add artefacts/arena-composer   # once: the project's API key
-artefacts run showcase
-```
-
-The dashboard gets a test per environment and a PNG per environment and view. More in the
-[Artefacts docs](https://docs.artefacts.com/).
-
-### The Isaac Sim comparison on Artefacts
-
-The composer draws a scene without Isaac Sim, so [parity/](parity/) checks it against Isaac Sim's own
-renders. A second job in [artefacts.yaml](artefacts.yaml) builds a handful of specs in Isaac Sim and
-draws each from the same cameras in both, after moving the composer's scene to where physics left
-everything. Each camera is a test, which fails when the composer draws further from Isaac Sim than
-it did before. The dashboard shows the two pictures side by side.
-
-It also needs Isaac Sim in Arena's venv and a GPU that RTX renders on, and its EULA accepted, which
-nothing here does for you:
-
-```bash
-OMNI_KIT_ACCEPT_EULA=YES artefacts run parity
-```
-
-How the pictures are scored, and how to record a closer baseline, is in
-[docs/development.md](docs/development.md#the-isaac-sim-comparison).
+Two jobs on [Artefacts](https://app.artefacts.com/artefacts/arena-composer) test what is drawn. The
+[showcase](docs/development.md#the-showcase) builds about twenty environments and draws each from
+four views. The [Isaac Sim comparison](docs/development.md#the-isaac-sim-comparison) draws a
+handful of specs from the same cameras in Isaac Sim and here.
 
 ## License
 

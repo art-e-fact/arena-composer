@@ -7,20 +7,21 @@ description: Re-records the README's demo video of the visual editor with docs/v
 
 The README's video is arena-view used by hand: the kitchen, then a double-click in close over the
 island; a search over the assets and the SimReady props, and a prop dragged onto the plate, whose
-top lights up; the view's menu on the mug, each relation drawn as it is hovered; the spatial
-graph, where the bowl's `next_to` is opened, kept drawn and sent round behind the plate; the
-plate's box widened from its card; and the pager turned through the five layouts with all three
-drawn. One command records it:
+top lights up; the view's menu on the mug, each relation drawn as it is hovered; the spatial graph,
+where the bowl's `next_to` is opened, kept drawn and moved round behind the plate; the plate's box
+widened from its card; and the pager turned through four of the five layouts with all three drawn.
+One command records it:
 
 ```bash
 docs/video/record.sh
 ```
 
 It builds this checkout's Rust into the extension, opens a copy of the screenshots' scene
-(`docs/screenshots/kitchen_island.yaml`) in a real `arena-view` on an X server of its own that draws in memory (Xvfb), drawn
-by Mesa's software Vulkan (lavapipe), and plays the storyboard `docs/video/tour.json` there with a
-pointer of its own. It writes `target/video/arena-composer.mp4` and, beside it,
-`arena-composer-sheet.png`: the frames at 0, 2, 4… seconds, four to a row. Minutes, not seconds.
+(`docs/screenshots/kitchen_island.yaml`) in a real `arena-view` on an X server of its own that draws
+in memory (Xvfb), drawn by Mesa's software Vulkan (lavapipe), and plays the storyboard
+`docs/video/tour.json` there with a pointer of its own. It writes `target/video/arena-composer.mp4`
+and, beside it, `arena-composer-sheet.png`: the frames at 0, 2, 4… seconds, four to a row. It takes
+minutes.
 
 It needs Arena's venv active and the network — arena-view solves every edit the tour makes, and
 Lightwheel's SDK asks its server for the kitchen — and cargo, Xvfb, lavapipe and ffmpeg.
@@ -44,9 +45,9 @@ Lightwheel's SDK asks its server for the kitchen — and cargo, Xvfb, lavapipe a
 A video is right when:
 
 - its first frame shows the whole kitchen, shaded, and the browser's tiles have their pictures. If
-  anything pops in, raise the storyboard's `warmup`, the wall-clock seconds the window gets before
-  the video starts.
-- the pointer reaches each thing before it acts on it, and every edit has visibly landed — the
+  anything appears late, raise the storyboard's `warmup`, the wall-clock seconds the window gets
+  before the video starts.
+- the pointer reaches each thing before it acts on it, and every edit shows — the
   object moved, the new card in the panel — before the next step starts
 - no error toast is in the view's corner
 - the panel's text is legible at the README's width, about 830 px
@@ -78,20 +79,21 @@ The storyboard is the window (`size` in physical pixels, and `scale`, which enla
   `secs` (0.6) of the spinner and cuts the rest of the wait out of the video. It fails on an error.
   Edits persist: every later step sees them.
 - **The camera** turns about a point well behind the island, where Arena's framing puts it: a drag
-  of 25 pixels across the view turns the island about 15°, and each wheel notch closes a fifth of
+  of 25 pixels across the view turns the island about 9°, and each wheel notch closes a fifth of
   the distance to that point, so two put the camera over the island. A double-click on an object
   brings the camera to it, about 0.8 m off however small it is, and the camera turns about it from
   then on: from the bowl, two notches out and a 70-pixel drag down, which tilts the view by about
-  30°, look down on the island's middle. An object turned out of the view is no longer a target.
+  22°, look down on the island's middle. An object turned out of the view is no longer a target.
 - **Drag what moves under the pointer `by`**, not `to`: a number's text changes as it is dragged,
   and the view turns.
 - **The scene** is the screenshots' (`scene` in `record.sh`); the tour edits only its copy. An
   object a step names by id has to be in it, or added by a step before.
 
-Finding a shot: a scratch storyboard of a few steps, recorded with
-`docs/video/record.sh scratch.json /tmp/scratch.mp4`. To watch one play on the desktop instead,
-without recording, on the wall clock:
-`ARENA_VIEWER_TOUR=scratch.json arena-view <a copy of the scene>`. It edits the spec it opens.
+Finding a shot: a scratch storyboard of a few steps, recorded with `docs/video/record.sh
+scratch.json /tmp/scratch.mp4`. A person can watch one play in a window on their own desktop,
+without recording, on the wall clock: `ARENA_VIEWER_TOUR=scratch.json arena-view <a copy of the
+scene>`. It edits the spec it opens. An agent does not run this: a window it drives never opens on
+the desktop ([AGENTS.md](../../../AGENTS.md#rules)).
 
 ## Something no step can do
 
