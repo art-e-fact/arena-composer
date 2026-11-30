@@ -6,6 +6,8 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
 ### Added
 
 - A server can drive the editor in a browser tab as `arena-view` drives its window: the browser
@@ -40,7 +42,8 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   holds such colliders still is, and the line says to name the collider.
 - `check_spec` says what is wrong with a bare `on` under a relation's `kind` in Arena's words:
   `YAML reads an unquoted 'on' as True; quote it: kind: 'on'`.
-- A SimReady Central prop already downloaded resolves without reaching huggingface.co.
+- A SimReady Central prop already downloaded resolves offline, from the Hugging Face cache, when
+  huggingface.co cannot be reached.
 - A relation on a background with `collision_mode: mesh`, `is_anchor` included, is refused by
   Arena's solve, and the `author-arena-spec` skill tells the agent to anchor an object reference to
   the background's floor or counter instead.
@@ -64,6 +67,12 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   instructions say to run `check_spec` first for the file and the closest names. `remove_object` is
   also refused while a CLI override names the object. `get_prim_tree` no longer says that a
   reference can name only a prim in physics or collision.
+- `reindex_assets`'s description says to run it again after an upgrade moves Isaac Sim's bucket,
+  since an index of the old bucket finds no props, and that its index is in the asset cache, shared
+  with a viewer that uses the same cache. `describe_scene`'s names two more refusals, a local
+  `usd_path` that is not there and an object reference whose prim has no box, says that a scene
+  where nothing has a relation reports no `success`, and no longer mentions the KUKA-Allegro, which
+  Arena removed.
 - The `author-arena-spec` skill names the two position-limit relation kinds as a spec writes them,
   `position_limits_box` and `position_limits_cylindrical`. It says to anchor each surface things
   stand on, where it said to give the scene one anchor. To move an anchor that is an object
@@ -589,7 +598,8 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
 - The first release on its own: `arena-view`, `arena-resolve-layout`, `arena-mcp` and
   `arena-composer init`, as a manylinux wheel attached to the GitHub Release.
 
-[Unreleased]: https://github.com/art-e-fact/arena-composer/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/art-e-fact/arena-composer/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/art-e-fact/arena-composer/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/art-e-fact/arena-composer/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/art-e-fact/arena-composer/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/art-e-fact/arena-composer/compare/v0.4.0...v0.5.0
