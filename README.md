@@ -3,6 +3,7 @@
 [![Artefacts CI: showcase](https://app.artefacts.com/api/artefacts/arena-composer/badges/showcase.png)](https://app.artefacts.com/artefacts/arena-composer)
 [![Artefacts CI: parity](https://app.artefacts.com/api/artefacts/arena-composer/badges/parity.png)](https://app.artefacts.com/artefacts/arena-composer)
 [![Guide](https://img.shields.io/badge/guide-online-5b4ca9)](https://art-e-fact.github.io/arena-composer/)
+[![PyPI](https://img.shields.io/pypi/v/arena-composer?color=5b4ca9)](https://pypi.org/project/arena-composer/)
 
 
 #### A visual editor, headless renderer and MCP server for authoring [IsaacLab-Arena YAML environment specs.](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/concepts/environment/environment_definition.html)
@@ -171,10 +172,14 @@ See [AGENTS.md](AGENTS.md) and [docs/](docs/).
 <!-- showcase.png -->
 <a href="https://github.com/user-attachments/assets/a82d5e72-f245-4f24-9e4c-f698a74dd346"><img src="https://github.com/user-attachments/assets/a82d5e72-f245-4f24-9e4c-f698a74dd346" alt="Six showcase environments, drawn by arena-render: an AgiBot, a Galbot and a DROID in Lightwheel kitchens, a KUKA arm over a bench of hand tools, a DROID in a Replicator kitchen, and a GR1's kitchen from above"></a>
 
-Two jobs on [Artefacts](https://app.artefacts.com/artefacts/arena-composer) test what is drawn. The
-[showcase](docs/development.md#the-showcase) builds about twenty environments and draws each from
-four views. The [Isaac Sim comparison](docs/development.md#the-isaac-sim-comparison) draws a
-handful of specs from the same cameras in Isaac Sim and here.
+The picture above shows six of the twenty or so environments in the
+[showcase](docs/development.md#the-showcase). After a change to how scenes are drawn, we run the
+showcase on [Artefacts](https://app.artefacts.com/artefacts/arena-composer), our platform for
+testing robots. It draws each environment from four views, fails a test for one that does not build
+or draw, and puts every picture on the run's page, so we can check by eye that the rest still look
+right. A second job, the [Isaac Sim comparison](docs/development.md#the-isaac-sim-comparison), draws
+a handful of specs from the same cameras in Isaac Sim and in arena-composer, and shows the two
+pictures side by side. The badges at the top of this page show how the latest runs went.
 
 ## License
 
