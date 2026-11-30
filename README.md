@@ -155,16 +155,14 @@ venv at a commit its row names.
 
 | arena-composer | IsaacLab-Arena `main` | IsaacLab-Arena release |
 | --- | --- | --- |
+| 0.8.0 | [0e4283bce6](https://github.com/isaac-sim/IsaacLab-Arena/commit/0e4283bce6) (2026-11-29), on Isaac Lab 3.0 | [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) at [6372cd6e4a](https://github.com/isaac-sim/IsaacLab-Arena/commit/6372cd6e4a) (2026-11-29) |
 | 0.7.0 | [1a73ce1d00](https://github.com/isaac-sim/IsaacLab-Arena/commit/1a73ce1d00) (2026-11-03), on Isaac Lab 3.0 | none |
 | 0.6.0 | [f8c3e789b2](https://github.com/isaac-sim/IsaacLab-Arena/commit/f8c3e789b2) (2026-10-27), on Isaac Lab 3.0 | none |
 
 Release 0.5.0 is synced with [dc77564](https://github.com/isaac-sim/IsaacLab-Arena/commit/dc77564362)
-(2026-10-20). arena-composer's `main` is synced with
-[0e4283bce6](https://github.com/isaac-sim/IsaacLab-Arena/commit/0e4283bce6) (2026-11-29), and runs
-on [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) too, tested at
-[6372cd6e4a](https://github.com/isaac-sim/IsaacLab-Arena/commit/6372cd6e4a) (2026-11-29). There, a
-collider authored as a proxy or a guide has no box to place by, so `get_prim_tree` leaves it out;
-Arena's `main` places by it.
+(2026-10-20). arena-composer's `main` is synced with 0.8.0's commits. On release/0.4.0, a collider
+authored as a proxy or a guide has no box to place by, so `get_prim_tree` leaves it out; Arena's
+`main` places by it.
 
 ## Developing
 
