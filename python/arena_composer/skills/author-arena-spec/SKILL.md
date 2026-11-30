@@ -54,15 +54,16 @@ the conventions of a spec, and what to do when a check fails.
   `relations`. Give every tool the task YAML.
 - Name an id for what the thing is in this scene, such as `mug` or `sink`, in snake_case. Do not
   name it after its `registry_name`.
-- Give the scene one anchor: `is_anchor` on the background, or on an object reference to the
+- Anchor what things stand on: `is_anchor` on the background, or on each object reference to a
   surface things stand on. An anchor takes no other relation: it stays where it is configured.
-  A background with `collision_mode: mesh`, a kitchen say, takes no relation at all, `is_anchor`
-  included: anchor object references to its floor and counter instead.
+  A background with `collision_mode: mesh` in its `params`, a kitchen say, takes no relation at
+  all, `is_anchor` included: anchor object references to its floor and counter instead.
 - Read positions off the world boxes `describe_scene` returns, not off origins: a table's origin
   can sit far from its top, which is its `bbox_max[2]`. Its `frame` says which way the robot faces
   and where its left is. `next_to`'s `side` names a world axis, not the robot's.
-- Give every placed object one relation that says where it is: `on` a support, `at_position`, or
-  `position_limits`. A light or a ground plane takes no relation.
+- Give every placed object one relation that says where it is: `on` a support, `at_position`,
+  `position_limits_box` or `position_limits_cylindrical`. A light or a ground plane takes no
+  relation.
 - Quote the kind `'on'`. Arena reads YAML 1.1, where a bare `on` is the boolean true.
 - An `atomic` task has exactly one subtask. Some kinds cannot be a task's only subtask;
   `check_spec` names them. Never pad such a task with a `NoTask` or a copy of a subtask: if the
@@ -87,7 +88,7 @@ the conventions of a spec, and what to do when a check fails.
 | `K filters its contact sensor against 'x', an articulation` | A destination with no rigid body to sense contact with | Add an object reference to the part to place onto, from `get_prim_tree`, and name that |
 | `... Arena ignores this key` | A misspelt key, or a param written beside `params` | Correct it, or move it under `params` |
 | `object_references.N.prim_path: ... names none` | A reference with no prim | Take a `prim_path` from `get_prim_tree` |
-| `object_references.N.prim_path: ... has no box to place by` | A prim whose geometry Arena does not bound: proxy or guide colliders, or nothing | Take a `prim_path` from `get_prim_tree`, which lists only prims with a box. If it lists none, relate to the parent itself |
+| `object_references.N.prim_path: ... has no box to place by` | A prim with no geometry Arena bounds: nothing, or only proxy or guide colliders | Name the collider where the line says to. Otherwise take a `prim_path` from `get_prim_tree`, which lists only prims with a box. If it lists none, relate to the parent itself |
 | `Background 'x' has relations and mesh collision` from `describe_scene` | A relation, `is_anchor` included, on a background with `collision_mode: mesh` | Remove the background's relations, and anchor an object reference to its support prim from `get_prim_tree` |
 | `relations.N: ... with nothing to place; it takes no relation` | A relation on a light or a ground plane | Remove the relation |
 | `TypeError: object.__init__() takes exactly one argument` from `describe_scene` | A param an object or the background does not take. They take any name, so `check_spec` passes it | Correct or remove the `params` written on objects and the background |
@@ -97,13 +98,14 @@ the conventions of a spec, and what to do when a check fails.
 | `check_failures` counts `next_to` | That side has no room, or another relation contradicts it | Choose another `side`, or remove the contradiction |
 | The first sample passes and some others fail | A layout that passes only by luck | Fix the failing check. Do not pin `seed` to hide it |
 | `distinct_layouts` is 1 | Every sample found the same layout | Fine for a fixed setup. For a task meant to vary, loosen the constraints that pin it |
-| `warnings`: `X: no relation places it ...` | An object with nothing to say where it goes | Give it `on` a support, `at_position` or `position_limits` |
-| `warnings`: `relations.N: ... is ignored: ... is an anchor ...` | A relation on an anchor | Remove it. To move the anchor, give it an `initial_pose` in its `params` |
-| `warnings`: `<robot>: its origin ... is inside X's box ...` | The robot spawns inside the anchor | Give the robot, or the anchor, an `initial_pose` that clears the other |
+| `warnings`: `X: no relation places it ...` | An object with nothing to say where it goes | Give it `on` a support, `at_position`, `position_limits_box` or `position_limits_cylindrical` |
+| `warnings`: `relations.N: ... is ignored: ... is an anchor ...` | A relation on an anchor | Remove it. To move the anchor, give it an `initial_pose` in its `params`. For an object reference, give one to the asset it is part of: a reference stays where its parent puts it |
+| `warnings`: `<robot>: its origin ... is inside X's box ...` | The robot spawns inside the anchor | Give the robot, or the anchor, an `initial_pose` that clears the other. For an anchor that is an object reference, give it to the asset the reference is part of |
 | `warnings`: `<background>: ... is a dynamic rigid body ...` | A background that falls in the sim | Choose another background, and tell the user: the fix is Arena's |
 
 ## Report
 
 End by listing the files written, `passed` of `samples`, `distinct_layouts`, and the checks in
 `not_run` that only the simulator decides, such as `physics_settled` and `ik_reachable`. The
-others in it check relation kinds the spec does not use.
+others in it check relation kinds the spec does not use, or are left out by the spec's
+`placer_params.enabled_checks`.

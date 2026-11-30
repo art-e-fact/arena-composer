@@ -342,6 +342,17 @@ def test_a_reindex_says_what_it_got_only_part_of(monkeypatch):
     assert (result["indexed"], result["central"], result["central_filter"]) == (0, 0, note)
 
 
+def test_a_reindex_that_cannot_list_the_props_says_why(monkeypatch):
+    """No network is the usual reason, and the SDK withholds any message but a `ToolError`'s."""
+    from arena_composer import simready
+
+    def offline():
+        raise OSError("Network is unreachable")
+
+    monkeypatch.setattr(simready, "build", offline)
+    assert "could not be listed: OSError: Network is unreachable" in _refusal("reindex_assets")
+
+
 def test_the_skill_names_every_tool_the_server_has():
     """A tool renamed or added is a skill out of step with the server."""
     skill = (cli.SKILLS / "author-arena-spec" / "SKILL.md").read_text()

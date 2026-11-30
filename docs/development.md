@@ -1,5 +1,8 @@
 # Development
 
+How to set up a checkout, iterate on the Rust side, test, build the guide's site and the wheel, and
+release. Installing a release to use it is the README's [Install](../README.md#install).
+
 ## Setup
 
 The package runs in Arena's venv, and the specs it works on belong to an Arena project, not to this
@@ -54,9 +57,9 @@ To see the window without a person at the keyboard:
 | `ARENA_VIEWER_TOUR=tour.json` | play a storyboard with a pointer of the tour's own, and close the window after it | [tour.rs](../src/tour.rs) |
 | `ARENA_VIEWER_RECORD=raw.mp4` | record the tour, a video frame per update, with `ffmpeg` | [record.rs](../src/record.rs) |
 
-Each of these still opens the window, and on the desktop's display it pops up in front of whoever is
-at it. Give it an X server of its own that draws in memory instead, Xvfb (`sudo apt install xvfb`),
-and Mesa's software Vulkan (lavapipe), which needs no GPU and presents to it:
+Each of these still opens the window, and on the desktop's display it opens in front of whoever is
+using the machine. Give it an X server of its own that draws in memory instead, Xvfb (`sudo apt
+install xvfb`), and Mesa's software Vulkan (lavapipe), which needs no GPU and presents to it:
 
 ```bash
 Xvfb :99 -screen 0 2880x1800x24 &
@@ -116,7 +119,8 @@ needs no fixtures. `pytest` covers the spec edits against the real validator, th
 without a GPU.
 
 Tests that need a real packed scene are opt-in. Pack one in the project, then run both suites here
-with it:
+with it. The pytest one draws the scene, so it also needs a Vulkan driver: a GPU, or lavapipe
+through `VK_ICD_FILENAMES`, as above:
 
 ```bash
 arena-resolve-layout environments/tasks/droid_banana_on_plate_maple_table.yaml --payload /tmp/scene.msgpack
@@ -154,10 +158,10 @@ test file that imports Arena has to be added to that list, or CI fails.
 
 ### The showcase
 
-[showcase/](../showcase/) draws a gallery for a person to look over: a few of each family of Arena's
-own specs, and themes that put together robots, backgrounds and SimReady props no shipped spec uses.
-`pytest` does not collect it. Run it here, on a machine that can draw, after a change to how a scene
-is read or drawn:
+[showcase/](../showcase/) draws a gallery for a person to look over: a few of Arena's own specs,
+from four of its families, and themes that put together robots, backgrounds and SimReady props no
+shipped spec uses. `pytest` does not collect it. Run it here, on a machine that can draw, after a
+change to how a scene is read or drawn:
 
 ```bash
 pytest showcase
@@ -167,15 +171,27 @@ Every case is drawn from every view into `$ARENA_SHOWCASE_DIR` (`/tmp/arena-show
 beside a `junit.xml` with a test case per spec. A case fails when its spec does not build or draw;
 one that draws lists its images and its placement verdict as properties. `ARENA_SHOWCASE_SEED`
 draws other props and other layouts. The first run downloads the props, which takes minutes.
-`artefacts run showcase` runs it as an Artefacts job instead, into the run's upload: see the
-[README](../README.md#the-showcase-on-artefacts). A theme
-is a spec in `showcase/themes/` with a `draw` key, which
+A theme is a spec in `showcase/themes/` with a `draw` key, which
 [test_showcase.py](../showcase/test_showcase.py) describes.
 
-The README's picture of the showcase is six of its cases, each from a camera placed for a person
-rather than from the views it checks. `python showcase/collage.py` draws it beside the gallery as
-`showcase.png`, and [docs/publish.sh](publish.sh) puts it on the README as it does the screenshots.
-Its `TILES` name the cases and their cameras.
+[artefacts.yaml](../artefacts.yaml) runs the showcase as an
+[Artefacts](https://app.artefacts.com/artefacts/arena-composer) job too, into the run's upload, so
+every run checks two ways: an environment that does not build or draw fails its test, and the
+pictures show whether the rest still look right. From this repo's root, with Arena's
+venv active and this checkout installed in it:
+
+```bash
+artefacts config add artefacts/arena-composer   # once: the project's API key
+artefacts run showcase
+```
+
+The dashboard gets a test per environment and a PNG per environment and view. More in the
+[Artefacts docs](https://docs.artefacts.com/).
+
+The README's picture of the showcase is six of its cases, five from a camera placed for a person
+rather than from the views it checks, and one from the `top` view. `python showcase/collage.py`
+draws it beside the gallery as `showcase.png`, and [docs/publish.sh](publish.sh) puts it on the
+README as it does the screenshots. Its `TILES` name the cases and their cameras.
 
 ### The Isaac Sim comparison
 
@@ -209,8 +225,13 @@ and the next run holds it. Record one meant to draw differently as well, as the 
 the composer is a preview, where a picture that reads better is worth more than one nearer Isaac
 Sim's, so the comparison is there to show what a change moved.
 
-`artefacts run parity` runs it as an Artefacts job, a scenario per spec: see the
-[README](../README.md#the-isaac-sim-comparison-on-artefacts).
+A second job in [artefacts.yaml](../artefacts.yaml) runs it on Artefacts, a scenario per spec.
+Each camera is a test, and the dashboard shows the two pictures side by side. It needs what the
+command above needs, the accepted EULA included, which nothing here accepts for you:
+
+```bash
+OMNI_KIT_ACCEPT_EULA=YES artefacts run parity
+```
 
 ## The guide's site
 
@@ -256,7 +277,9 @@ one under about 690 px wide, the column's width on a laptop, or it is shrunk to 
 uv build --wheel && uvx auditwheel show dist/*.whl
 ```
 
-One wheel serves every Python from 3.12 (abi3, see [pyproject.toml](../pyproject.toml)). Two rules
+One wheel serves every Python from 3.12: PyO3's `abi3-py312` feature in [Cargo.toml](../Cargo.toml)
+builds the extension against the 3.12 stable ABI, and `requires-python` in
+[pyproject.toml](../pyproject.toml) matches it. Two rules
 keep it installable:
 
 - **It links only glibc and libgcc_s**, the libraries a manylinux wheel may assume. That is why
@@ -277,7 +300,8 @@ The version lives in `Cargo.toml` and is the wheel's version too. Before 1.0, a 
 changes behaviour bumps the minor version and one that only fixes bumps the patch.
 
 1. In [CHANGELOG.md](../CHANGELOG.md), rename `## [Unreleased]` to `## [<version>] - <date>`, put a
-   fresh `## [Unreleased]` above it, and point the compare links at its foot at the new tag.
+   fresh `## [Unreleased]` above it, and point the compare links at the bottom of the file at the
+   new tag.
 2. Set the version in `Cargo.toml`.
 3. Run the whole suite locally, opt-in tests included: CI has no Arena. Run pytest on each Arena the
    README names, the release branch at its tip ([Tests](#tests)).
@@ -299,5 +323,6 @@ The upload needs no token: PyPI trusts `ci.yml` in this repository, run in the `
 settings, deploys only tags matching `v*`, and only once a required reviewer approves.
 
 Between releases, [changelog.yml](../.github/workflows/changelog.yml) keeps `## [Unreleased]`
-filled: a pull request that changes the package and not the changelog fails it, unless it is
-labelled `no changelog`.
+filled: a pull request that changes `src/`, `python/`, `Cargo.toml` or `pyproject.toml` and not the
+changelog fails it, unless it is labelled `no changelog`. It skips `.md` files, so a change to the
+shipped skill needs its line added without being asked.

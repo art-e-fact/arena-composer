@@ -47,9 +47,26 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   boxed, and what the relation refers to is tinted aqua. The other kinds keep their lines.
 - `on` is drawn in red where its subject can never fit inside the margin, as Arena's placement
   check finds: a banana on a bowl at the default 5 cm margin, say. It was drawn as if it fit.
+- The descriptions of the MCP tools `search_assets`, `describe_scene`, `get_prim_tree`,
+  `remove_object`, `set_embodiment`, `check_spec` and `list_kinds` open with a plainer sentence,
+  which is also the tool's row in the guide's table of tools.
+- The MCP tools' descriptions and the server's instructions are corrected where they said more than
+  the tools do. `search_assets` finds the assets that hold every word of the query, and no longer
+  mentions Isaac Cap assets, which Arena removed. `describe_scene` warns of an object only when it
+  has no relation and no `initial_pose`, and its errors are Arena's own messages, so the
+  instructions say to run `check_spec` first for the file and the closest names. `remove_object` is
+  also refused while a CLI override names the object. `get_prim_tree` no longer says that a
+  reference can name only a prim in physics or collision.
+- The `author-arena-spec` skill names the two position-limit relation kinds as a spec writes them,
+  `position_limits_box` and `position_limits_cylindrical`. It says to anchor each surface things
+  stand on, where it said to give the scene one anchor. To move an anchor that is an object
+  reference, it says to move the asset the reference is part of.
 
 ### Fixed
 
+- `reindex_assets` says why when the SimReady props cannot be listed, with no network for example.
+  The agent got a bare `Error executing tool`.
+- `--help` gives the asset cache's default as it is, `~/.cache/arena-composer/usd`.
 - Removing an object or an object reference takes the references nested inside its references with
   it, as Arena now lets a reference's parent be an earlier reference, a cabinet's drawer say. The
   removal was refused, and an edit to a spec holding one reported the inner reference's parent as

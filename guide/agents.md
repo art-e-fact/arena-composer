@@ -1,31 +1,40 @@
 # Working with an agent
 
-`arena-mcp` is an MCP server. It gives a coding agent, in Claude Code, VS Code or Cursor, tools to
-find assets, edit a spec, and check the layout Arena solves for it, by the numbers and in pictures.
-The `author-arena-spec` skill is the procedure the agent follows, from your request to a spec whose
-every sampled layout passes.
+`arena-mcp` is arena-composer's [MCP](https://modelcontextprotocol.io) server: a program that gives
+an AI coding agent, in Claude Code, VS Code or Cursor, tools to work on a [spec](specs.md), the
+YAML that describes an
+[IsaacLab-Arena](https://isaac-sim.github.io/IsaacLab-Arena/main/index.html) environment. With
+them the agent finds assets, edits the spec, and checks the layouts that Arena's solver finds for
+it, by their numbers and in pictures ([Layouts and checks](layouts.md)). The `author-arena-spec`
+[skill](https://agentskills.io), a set of instructions the agent loads, is the procedure it
+follows: from your request to a spec whose layouts all pass their checks.
 
 > [!TIP]
-> Open [`arena-view`](editor.md) on the spec while the agent works: the window redraws on every
-> change it makes.
+> Open the spec in the [visual editor](editor.md), `arena-view`, while the agent works: the window
+> redraws after every change the agent makes.
 
-## Set it up
+## Set up
 
 A project made from the [template](https://github.com/art-e-fact/artefacts-arena-template) is set up
-already: its `source setup.sh` does all of this. Otherwise, with Arena's venv active:
+already: its `source setup.sh` does all of this. Otherwise, run this in your project's folder,
+with the virtual environment that holds Arena and arena-composer active
+([Install](../README.md#install)):
 
 ```bash
-arena-composer init <project>
+arena-composer init
 ```
 
-`init` writes `bin/arena-mcp`, a launcher for the server, and the config each client reads it from:
-`.mcp.json` for Claude Code, `.vscode/mcp.json` for VS Code and `.cursor/mcp.json` for Cursor. It
-keeps any that already exist, and links the skill into `.agents/skills/` and `.claude/skills/`.
-Restart the client, and the `arena` server's tools appear.
+`init` writes `bin/arena-mcp`, a script that starts the server, and a config file that names the
+script for each client: `.mcp.json` for Claude Code, `.vscode/mcp.json` for VS Code and
+`.cursor/mcp.json` for Cursor. It does not write over one that exists already. It also links the
+skill into `.agents/skills/` and `.claude/skills/`. Restart the client, and the tools of the
+server, which the configs name `arena`, appear.
 
 If your project registers assets or kinds of its own, name the module that does it with
-`init --import MODULE`. A client starts the server with almost no environment, so the launcher has
-to carry it. A launcher you already have is kept, and `init` prints the line to add to it.
+`init --import MODULE` ([Your project's assets and kinds](assets.md#your-projects-assets-and-kinds)).
+A client starts the server without your shell's environment variables, so `bin/arena-mcp` itself
+has to name the module. `init` does not change a `bin/arena-mcp` you already have: it prints the
+line to add to it.
 
 ## Ask for a scene
 
@@ -35,17 +44,20 @@ Ask in plain words, and name what matters to you:
 
 With the skill, the agent:
 
-1. **Starts from a spec:** the scaffold `arena-composer new` writes, or the one you name.
+1. **Starts from a spec:** the one `arena-composer new` writes, or one you name.
 2. **Picks the robot and the background,** and finds every object by searching the assets. It never
    guesses an asset's name.
-3. **Writes the task and the relations,** and checks the spec after every edit it makes by hand.
-4. **Solves eight sampled layouts,** and keeps fixing until every one passes, with no warnings.
-5. **Looks at a picture** only to settle a question about shape or contact, such as whether
-   something rests on its support.
-6. **Reports** the files it wrote, how many samples passed, and what only the simulator can decide.
+3. **Writes the relations and the task** in the YAML itself, and checks the spec after each such
+   edit.
+4. **Solves eight layouts,** and fixes the spec until all eight pass their checks, with no warnings
+   ([Layouts and checks](layouts.md)).
+5. **Looks at a picture** when the numbers leave a question open, such as whether something rests
+   on its support or faces the right way, or when you say that something looks wrong.
+6. **Reports** the files it wrote, how many layouts passed, and what only Isaac Sim can decide.
 
-You can step in at any point: edit in the panel or the YAML while it works, and tell it what you
-changed. Its tools read the files afresh on every call, so it works from your edits.
+You can step in at any point: edit in the visual editor or in the YAML while the agent works, and
+tell it what you changed. Its tools read the files again on every call, so it works from your
+edits.
 
 ## The tools
 
@@ -56,25 +68,25 @@ for:
 See the docstrings in [mcp_server.py](../python/arena_composer/mcp_server.py).
 <!-- /mcp-tools -->
 
-A read-only tool changes nothing of yours, so your client may run it without asking. Checking and
-editing take milliseconds. Solving and rendering take seconds, since they place every object again
-and read every asset, so the agent makes a run of edits and then checks once. A picture costs it
-about a thousand tokens to read.
+A read-only tool changes none of your files, so your client may run it without asking you.
+Checking and editing take milliseconds. Solving and rendering take seconds, since they place every
+object again and read every asset, so the agent makes several edits and then solves once. A picture
+costs it about a thousand tokens to read.
 
-## When something goes wrong
+## Troubleshooting
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
 | The agent has no `arena` tools | `init` has not run in this project, or the client has not restarted since | Run `arena-composer init`, then restart the client |
 | An unknown asset, with a note about `--import` | An asset your project registers, in a module the server has not imported | Run `init --import MODULE`. If you already have `bin/arena-mcp`, add the line it prints |
-| A tool answers with nothing but `Error executing tool` | A bug in arena-composer: every failure it expects comes with its reason | Report it, with the spec |
-| Some of the eight samples fail | A layout that passes only by luck | Let the agent fix the failing check; pinning the seed only hides it |
-| A spec that passes here fails in Isaac Sim | The checks rule out what they can; settling and reach are for the simulator to decide | Run it, as the template's Experiments do |
+| A tool answers with nothing but `Error executing tool` | A bug in arena-composer: a failure it expects comes with its reason | [Report it](https://github.com/art-e-fact/arena-composer/issues), with the spec |
+| Some of the eight layouts fail | A spec whose layouts pass only by luck | Let the agent fix the failing check. Choosing a seed whose layouts pass only hides it |
+| A spec that passes here fails in Isaac Sim | arena-composer does not check everything, such as whether the objects stay still once physics starts ([What is not checked](layouts.md#what-is-not-checked)) | Run the environment in Isaac Sim, as the template's Experiments do |
 
-## Going deeper
+## See also
 
 - [The skill](../python/arena_composer/skills/author-arena-spec/SKILL.md): the procedure your agent
   follows, the conventions it keeps, and its playbook of errors and their fixes.
-- [How it works](how-it-works.md): specs, relations, the solver, and the checks the tools report.
+- [Layouts and checks](layouts.md) and [Errors](errors.md): what the tools report.
 - [The visual editor](editor.md): watching the agent's work, and editing beside it.
 - For contributors: [the rules for the MCP server](../docs/mcp.md).

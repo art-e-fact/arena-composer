@@ -25,61 +25,64 @@ spec, every add picked from the vocabulary.
 | [relations/marks.rs](../src/editor/relations/marks.rs) | the marks a relation lays on the surfaces: fills, walls, chevrons |
 | [shapes.rs](../src/editor/shapes.rs) | the meshes the marks are drawn with, a pool kept between frames |
 
-**Rust never writes YAML.** [spec_edit.py](../python/arena_composer/spec_edit.py) is the only writer:
-it knows which file a value belongs in, keeps comments, and quotes what YAML 1.1 would read
-as a boolean. Rust's half is a form that cannot reach an invalid state — ids come from dropdowns, and
-a unary relation has no `reference` slot at all. What construction cannot prevent comes back in the
-payload's `errors`, each shown as a toast in the corner of the 3D view until it is closed (`toasts` in
-[form.rs](../src/editor/form.rs)). What is wrong with the spec as it stands comes back as `problems`
-instead, each marked on the card of the entry it names ([Cards](#cards)). A toast is an event, an
-edit refused or a solve failed, and stays until it is closed; a mark is the spec's state, and goes
-when its entry is fixed.
+**Rust never writes YAML.** [spec_edit.py](../python/arena_composer/spec_edit.py) is the only
+writer: it knows which file a value belongs in, keeps comments, and quotes what YAML 1.1 would read
+as a boolean. Rust's half is a form that cannot reach an invalid state — ids come from dropdowns,
+and a unary relation has no `reference` slot at all. What construction cannot prevent comes back in
+the payload's `errors`. A message's errors are one toast in the corner of the 3D view (`toasts` in
+[form.rs](../src/editor/form.rs)), and the same text again opens no second one. What is wrong with
+the spec as it stands comes back as `problems` instead, each marked on the card of the entry it
+names ([Cards](#cards)). A toast is an event, an edit refused or a solve failed, and stays until it
+is closed, or until five newer ones push it out (`MAX_TOASTS`); a mark is the spec's state, and
+disappears when its entry is fixed.
 
 ## The header
 
-Over the cards, the panel's header pages the view through the layouts the last solve drew, one per
+Over the cards, the panel's header steps the view through the layouts the last solve drew, one per
 sample: each is the layout one env starts from, as `arena-resolve-layout --samples` solves them,
 five by default (`arena-view --samples`). `Form::page` is the one on screen, and `viewer::turn_page`
 draws whichever it names. Every page is spawned afresh, from the meshes and materials already built
 for each geometry (`spawn::Built`): a page turn, or a solve that left an asset alone, builds nothing
-again, and only a geometry no layout drew before is built — an object set's other member, an asset an
-edit added. No entity of the old page survives the turn, so hang nothing on one that has to. See
-[architecture.md](architecture.md#geometry-sent-once). The page outlives a solve: the same env, solved
-again from the same start, moves only as far as an edit moved it.
+again, and only a geometry no layout drew before is built — an object set's other member, an asset
+an edit added. No entity of the old page survives the turn, so attach nothing to one that has to
+survive it. See [architecture.md](architecture.md#geometry-sent-once). The page is kept across a
+solve: the same env, solved again from the same start, moves only as far as an edit moved it.
 
-Beside the pager is what the checks a dry solve runs made of the layout on screen, and the seed the
-layouts were drawn from. The ⟳ asks for new ones (`Request::Regenerate`): `view._solve_when_asked`
-draws from a new random seed and keeps it for every solve after, as `--seed` would keep one. While
-a solve runs, a spinner takes the ⟳'s place, as one takes the browser's reindex button's.
+Beside the pager is the verdict of the checks a dry solve runs on the layout on screen, and the seed
+the layouts were drawn from. The ⟳ asks for new ones (`Request::Regenerate`):
+`view._solve_when_asked` draws from a new random seed and keeps it for every solve after, as
+`--seed` would keep one. While a solve runs, a spinner takes the ⟳'s place, as one takes the
+browser's reindex button's.
 
 ## Cards
 
 Every entry of the spec — the robot, the background, each object, set, reference, relation, the task
-and each subtask — is a `Card`, after Blender's modifier stack. The header is the fold arrow, an
-icon, a ⚠ where the entry has problems, the title, and at the far edge the eye (relations only) and
-the × that removes the entry. The title is the entry's id, always a box to type in; a relation or
-subtask has no id, so its kind menu takes the title's place. An object's icon is its asset's
+and each subtask — is a `Card`, modelled on Blender's modifier stack. The header is the fold arrow,
+an icon, a ⚠ where the entry has problems, the title, and at the far edge the eye (relations only)
+and the × that removes the entry. The robot, the background and the task have no ×. The title is the
+entry's id, always a box to type in; a relation or subtask has no id, so its kind menu takes the
+title's place, and the task's title is the box for its description. An object's icon is its asset's
 picture, where the asset has one.
 
 The ⚠ is red where the build would refuse the entry, and amber where Arena builds it and the sim
 will not do what was meant, a solve's warning; hovering it reads every line (`card::mark`). Python
 puts each line at its entry by the path or id it starts with (`payload._attributed`), and
-`Form::problems_at` hands a card its own by the path the card is keyed by, so a line naming
-nothing with a card, such as `placer_params`, is not shown, and a subtask's is on its own card
-alone. A solve's warnings name their entry by position, which an edit can hand to another, so they
-are sent only while the file reads to the spec that solve read: after an edit they wait for its
-solve.
+`Form::problems_at` hands a card its own by the path the card is keyed by, so a line naming nothing
+with a card, such as `placer_params`, is not shown, and a subtask's is on its own card alone. A
+solve's warnings are about the spec that solve read: one kind names its entry by position, which an
+edit can give to another, and any of them can stop being true after an edit. So they are sent only
+while the file reads to the spec that solve read: after an edit they wait for its solve.
 
-A node's card wears the colours its node has in the graph, from `card::Role`: a stripe down its
-left edge in the node's border colour, its fill tinted a little toward the node's fill, and its
-glyph in white, as the graph draws it. Its folded summary is in the text colour rather than weak,
-since weak text is weak against the panel's own fill and fades on a tint. A relation, the task and
-a subtask are no node and stay grey, as they are in the graph. Keep the colour off the border:
-the border is the picked and hovered outline, and the background's blue would read as picked.
+A node's card has the colours of its node in the graph, from `card::Role`: a stripe down its left
+edge in the node's border colour, its fill tinted a little toward the node's fill, and its glyph in
+white, as the graph draws it. Its folded summary is in the text colour, not egui's weak one, which
+is chosen against the panel's own fill and is hard to read on a tint. A relation, the task and a
+subtask are no node and stay grey, as they are in the graph. Keep the colour off the border: the
+border is the picked and hovered outline, and the background's blue would look picked.
 
 A section only says what goes in an entry's title and body; the card draws the rest. To give a new
 part of the spec a panel, write a section function in [form.rs](../src/editor/form.rs) and add it
-to `panel`. Three rules keep it working like the others:
+to `panel`. Four rules keep it working like the others:
 
 - **A control is keyed by its spec path.** `Step` is hashable, and the path is the widget's id and
   the key of `PanelState::editing` and `typing`. Build paths with `controls::with`; never key a
@@ -87,7 +90,7 @@ to `panel`. Three rules keep it working like the others:
 - **A removal waits for the end of the frame.** A card reports its × click, and the section puts
   the path in `PanelState::removing`, which `panel` sends after everything else. A control that held
   the focus sends its edit as the click takes it, naming its entry by position; a removal sent first
-  would hand that position, and the edit, to the next entry.
+  would give that position, and the edit, to the next entry.
 - **A control's timing is tested in real frames.** egui reports a lost focus on two frames running,
   so a control that sends on it can send twice or lose an edit, and only frames show it. The tests
   in [controls.rs](../src/editor/controls.rs) drive a headless `egui::Context` with clicks and keys
@@ -98,10 +101,10 @@ to `panel`. Three rules keep it working like the others:
 
 ## The dock
 
-The dock runs along the foot of what the spec panel leaves, and is drawn after it, which is what
-keeps that panel the window's full height. Its header is the fold, a tab each for the asset browser
-and the graph, and the open tab's own controls. Folded, it is its header alone, and a tab clicked
-there opens it on that tab ([dock.rs](../src/editor/dock.rs)).
+The dock runs along the bottom of the space the spec panel leaves, and is drawn after it, which is
+what keeps that panel the window's full height. Its header is the fold, a tab each for the asset
+browser and the graph, and the open tab's own controls. Folded, it is its header alone, and a tab
+clicked there opens it on that tab ([dock.rs](../src/editor/dock.rs)).
 
 ## The asset browser
 
@@ -109,66 +112,71 @@ The browser is the dock's first tab: a folder tree, a grid of tiles and the deta
 picked, each a panel docked inside it.
 
 The tree is built each frame from the assets themselves: Arena's under `Arena/` by role, and each
-SimReady prop under `SimReady/` by the `category` the index recorded for it. A folder whose assets
-a search filters out stays in the tree at nought, so the tree does not reshape as someone types.
+SimReady prop under `SimReady/` by the `category` the index recorded for it. A folder whose assets a
+search filters out stays in the tree with a count of zero, so the tree does not change shape as
+someone types.
 
 A tile is painted rather than laid out: it is one widget sensing clicks, and drags where it is an
 object, so it can be picked up anywhere, and a label laid over it would take the pointer. Tiles are
-a fixed size because the grid draws only the rows on screen. The browser takes its pictures through
-a closure rather than [thumbnails.rs](../src/editor/thumbnails.rs) itself, which is what lets the
-tests in [browser.rs](../src/editor/browser.rs) drive the grid in a headless `egui::Context`.
+all one size, which the slider in the browser's header sets, because the grid draws only the rows on
+screen. The browser takes its pictures through a closure rather than
+[thumbnails.rs](../src/editor/thumbnails.rs) itself, which is what lets the tests in
+[browser.rs](../src/editor/browser.rs) drive the grid in a headless `egui::Context`.
 
 ## The spatial graph
 
 The dock's second tab draws the spec as Arena's review GUI draws it with Mermaid: a node per id, an
 edge per relation naming a reference, from its subject to it and labelled with its kind, and a
 dashed edge from each object reference to its parent. A node's colours and glyph are `card::Role`'s,
-the ones its card wears in the panel, so the two are matched by eye. A relation naming no other node
-— a unary one, or one naming its own subject — is a chip on its subject's node. Nothing in it knows
-a relation kind's name.
+the ones its card has in the panel, so a person can match the two by looking. A relation naming no
+other node — a unary one, or one naming its own subject — is a chip on its subject's node. Nothing
+in it knows a relation kind's name.
 
 It reads down the way the scene stands: what a node is placed against is drawn below it, so the
-anchor, the background and whatever nothing names end up along the foot. The layout is Sugiyama's
+anchor, the background and whatever nothing names are at the bottom. The layout is Sugiyama's
 layered one, dagre's, the one Mermaid draws with, built afresh every frame from the spec; `layout`
 in [graph.rs](../src/editor/graph.rs) lists its steps. A label takes a place in a row of its own
 between two rows of nodes, so no label is drawn over a node or another label.
 
-A click on a node, chip or label picks that entry, and the panel opens its card. The pick travels
+A click on a node, chip or label picks that entry, and the panel opens its card. The pick is passed
 as an `Item` — a node by its id, a relation by its position, as pins keep one — which the panel
 turns into the card's spec path at the start of every frame (`PanelState::pick`). A change to the
-spec drops the pick: a rename or a removal can hand its id or position to another entry. For `REVEAL` seconds after the click, the card's section
-and the card itself are unfolded and `Response::scroll_to_me(None)` is asked for on every frame:
-the card grows as it unfolds, so how far to scroll changes until it is open, and `None` scrolls no
-further than the card needs. After that the card is only outlined, until the background is
-clicked or the spec changes. The pick reaches the panel a frame late, since the dock is drawn after it.
+spec drops the pick: a rename or a removal can give its id or position to another entry. For
+`REVEAL` seconds after the click, the card's section and the card itself are unfolded and
+`Response::scroll_to_me(None)` is asked for on every frame: the card grows as it unfolds, so how far
+to scroll changes until it is open, and `None` scrolls no further than the card needs. After that
+the card is only outlined, until something else is picked, a click lands on the graph's background
+or on nothing in the view, or the spec changes. The pick reaches the
+panel a frame late, since the dock is drawn after it.
 
-Hovering one shows it in the view as hovering its card does: a relation's shape, or a node's
-object lit up (`highlight`). Whatever the view is drawing is orange in the graph too, the colour of a
-relation's subject there, and a relation hovered or pinned in the panel lights its edge.
+Hovering a relation in the graph draws its shape in the view, as hovering its card does. Hovering a
+node lights up its object (`highlight`), which hovering the node's card does not. A relation the
+view is drawing is orange in the graph too, the colour of a relation's subject there: one hovered
+or pinned in the panel lights its edge or chip.
 
 The pan and zoom are the graph's own, a `TSTransform` from its points to the pane's. Keep it off
 `egui::Scene`: a scene draws text at the graph's size and scales the mesh, so at any zoom but 1:1
-thin strokes go first, and an id like `table_top` reads as `table top`. Here text is laid out at the
-size it is drawn. The wheel zooms about the pointer, as it zooms the view above; a scene would pan
-with it.
+thin strokes disappear first, and an id like `table_top` reads as `table top`. Here text is laid out
+at the size it is drawn. The wheel zooms the graph about the pointer; a scene
+would pan with it.
 
 ## Keeping the camera off the panels
 
-`PanOrbitCamera` claims any drag inside its viewport and knows nothing of the panels over it, so
-`keep_the_camera_off_the_panel` turns it off while the pointer belongs to egui. The gate is the union
-of `PointerOverPanel` — measured in `form::draw` over the spec panel and the browser's dock both,
-because egui reports nothing over a docked panel — and `EguiWantsInput`, for popups, menus and mid-drag widgets above it. It is latched while a button
-is held, and runs in `PostUpdate` between `EguiPostUpdateSet::ProcessOutput` and
-`PanOrbitCameraSystemSet`. Each of those reasons is a doc comment in [mod.rs](../src/editor/mod.rs).
+`PanOrbitCamera` takes any drag inside its viewport and does not know about the panels over it, so
+`keep_the_camera_off_the_panel` turns it off while the pointer belongs to egui. The gate is the
+union of `PointerOverPanel` — measured in `form::draw` over the spec panel and the browser's dock
+both, because egui reports nothing over a docked panel — and `EguiWantsInput`, for popups, menus and
+mid-drag widgets above it. It is latched while a button is held, and runs in `PostUpdate` between
+`EguiPostUpdateSet::ProcessOutput` and `PanOrbitCameraSystemSet`. Each of those reasons is a doc
+comment in [mod.rs](../src/editor/mod.rs).
 
 **Check a change here in a real window.** No unit test builds the full schedule, and the failure is
 silent: every drag, click and scroll reaches the camera.
 
 **Do not turn on `bevy_panorbit_camera`'s `bevy_egui` feature** to replace the gate. Since 0.36 it
-builds against the panel's `bevy_egui`, but it asks egui alone, and egui reads the pointer as off the
-docked panel (`PointerOverPanel`'s doc comment says why), so a press on the panel orbits.
-`EguiFocusIncludesHover` adds egui's hover test, which misses the panel the same way, and stops a
-drag the moment it crosses onto a popup.
+builds against the panel's `bevy_egui`, but it asks egui alone, and egui reads the pointer as off
+the docked panel (`PointerOverPanel`'s doc comment says why), so a press on the panel orbits.
+`EguiFocusIncludesHover` adds egui's hover test, which misses the panel the same way.
 
 ## Framing in what the panels leave
 
@@ -181,7 +189,7 @@ zooming it. Picking needs nothing extra: `Camera::viewport_to_world` reads the s
 Culling does. Bevy builds a camera's `Frustum` from its projection and never from
 `sub_camera_view`, so it culls against a picture the window's shape. Wherever the view is wider for
 its height than the window, that frustum is narrower than the picture, and what stands at the
-view's edges goes undrawn. `cull_to_the_picture` rebuilds the frustum from `Camera::clip_from_view`
+view's edges is not drawn. `cull_to_the_picture` rebuilds the frustum from `Camera::clip_from_view`
 between Bevy's `UpdateFrusta` and `CheckVisibility`.
 
 Keep it one camera. Narrowing it with `Camera::viewport` instead needs a second camera for egui,
@@ -203,9 +211,10 @@ query rather than by spawn order, and two primary contexts panic every system th
 egui's pass.
 
 Keep a backdrop out of the 3D pass. Everything drawn there is tonemapped, so a backdrop built as
-geometry arrives as the inverse of a curve this code does not own: an unlit dome authored `#39414f`
-landed at `#8b94a3`, with its whole ramp flattened. `ClearColor` is written into the target rather
-than shaded, and a UI node is drawn past the tonemapper, so both arrive exactly as authored.
+geometry would need its colour passed through the inverse of a curve this code does not define: an
+unlit dome authored `#39414f` was drawn as `#8b94a3`, with its whole gradient flattened.
+`ClearColor` is written into the target rather than shaded, and a UI node is drawn past the
+tonemapper, so both are drawn exactly as authored.
 
 ## Relation marks
 
@@ -217,30 +226,30 @@ Two rules there are documented at their functions: the reported box already carr
 (`layout::world_aabb`), and a spec's params are read with the vocabulary's defaults behind them.
 
 `on`, `next_to`, `face_to` and the two position limits lie on the surfaces the objects stand on
-([relations/marks.rs](../src/editor/relations/marks.rs)), a mark to a job: a rimmed fill is where
-the subject may go, a wall fading upward a bound the loss holds, marching chevrons the way the
-relation reads, and a thin gizmo line traces a mark through whatever stands on it. The other kinds
-keep their gizmo lines. The subject is lit as a hovered object is, and ringed; the reference is
-tinted at half strength and not traced (`Highlight::tint`). A cross marks the subject's origin only
-for the kinds whose loss holds the origin itself — the position limits, `at_position`,
-`not_next_to` — where an object can stand half out of a limits box and still pass. Elsewhere the
-origin, seldom the box's middle, is noise.
+([relations/marks.rs](../src/editor/relations/marks.rs)), each kind of mark with one job: a rimmed
+fill is where the subject may go, a wall fading upward is a bound the loss holds, moving chevrons
+show the relation's direction, and a thin gizmo line traces a mark through whatever stands on it.
+The other kinds keep their gizmo lines. The subject is lit as a hovered object is, and outlined; the
+reference is tinted at half strength and not traced (`Highlight::tint`). A cross marks the subject's
+origin only for the kinds whose loss holds the origin itself — the position limits, `at_position`,
+`not_next_to` — where an object can stand half out of a limits box and still pass. For the other
+kinds the origin, seldom the box's middle, would only distract.
 
 The marks are meshes from a pool ([shapes.rs](../src/editor/shapes.rs)), asked for every frame as
 gizmos are and kept between frames, with a material per colour; so a fading chevron steps its alpha
-in eighths rather than minting a material a frame. **A ray cast into the view skips
-`shapes::Piece`**, or a pick or a drop lands on the mark under the pointer and not on what it is
-drawn over. The marks are blended and depth-tested, held off the surface under them by `LIFT`, so
-an object standing on one hides it: the gizmo traces are what show through, since `RelationGizmos`
-draws over everything.
+in eighths, where a new alpha every frame would make a new material every frame. **A ray cast into
+the view skips `shapes::Piece`**, or a pick or a drop lands on the mark under the pointer and not on
+what it is drawn over. The marks are blended and depth-tested, held off the surface under them by
+`LIFT`, so an object standing on one hides it: the gizmo traces are what show through, since
+`RelationGizmos` draws over everything.
 
-Chevrons march by `Time`, which costs nothing: the window redraws every frame anyway. A recording
+Chevrons move by `Time`, which costs nothing: the window redraws every frame anyway. A recording
 (`ARENA_VIEWER_RECORD`) steps the clock a frame at a time, so it comes out the same every run, and
 a screenshot (`ARENA_VIEWER_SCREENSHOT`) holds them still.
 
-`on` is red where nothing can stand: the margin has eaten the top, or the subject is wider or deeper
-than what is left, as Arena's `OnRelationValidator` finds (`relations::fits`). A drop has no subject
-yet, so it goes by the margin alone.
+`on` is red where nothing can stand: the margin leaves nothing of the top, or the subject is wider
+or deeper than what is left, as Arena's `OnRelationValidator` finds (`relations::fits`). A drop has
+no subject yet, so it goes by the margin alone.
 
 Not done yet: the marks are sized in metres, so zoomed out to a whole kitchen their strokes fall
 under a pixel and only the traces are left. The trace of a `next_to` slot runs across the subject
@@ -258,9 +267,9 @@ index under the param's path and sent as the whole pair, the one leaf a spec wit
 
 A click on something in the 3D view picks it as a click on its node in the graph does, through the
 same `Pick`: the panel opens its card and scrolls to it, and the graph outlines its node. Hovering
-lights up what a click would pick, as hovering its node does, and a double click brings the orbit
-camera round to it, as far off as `layout::fitting_distance` would frame it. A click on the backdrop
-drops the pick, as a click on the graph's background does. All of it is [pick.rs](../src/editor/pick.rs).
+lights up what a click would pick, as hovering its node does, and a double click turns the orbit
+camera to it, as far off as `layout::fitting_distance` would frame it. A click on the backdrop drops
+the pick, as a click on the graph's background does. All of it is [pick.rs](../src/editor/pick.rs).
 
 What a hit stands for is `pick::picked`: of the asset whose mesh the ray hit and that asset's own
 object references, the smallest box that holds the hit point, by the drop's rule (`drop::target`).
@@ -270,9 +279,10 @@ robot placed by its stand (`placement_bbox_stand_only`) reports the stand's box,
 lies in no box but the room's. Unlike a drop, a click can land on the robot.
 
 The click travels as a `Clicked` message, which `form::draw` takes up a frame later as it takes the
-graph's pick, since the view is read after the panel. The ray is cast as the pointer moves, not every
-frame, and never while a button is held: a drag is turning the view, not pointing at it. Whether the
-pointer is the view's at all is the camera gate's own answer, `pointer_in_the_view`
+graph's pick, since the view is read after the panel. The ray is cast when the pointer moves with no
+button held, when a button is let go, when the wheel turns and when a new layout arrives, not every
+frame. A move with a button held casts none: a drag is turning the view, not pointing at it. Whether
+the pointer is the view's at all is the camera gate's own answer, `pointer_in_the_view`
 ([mod.rs](../src/editor/mod.rs)), so whatever press the camera would take, the pick takes too, and
 neither takes one on the panels or on an asset being carried.
 
@@ -280,21 +290,22 @@ neither takes one on the panels or on an asset being carried.
 
 The hovered object is tinted and its silhouette traced ([highlight.rs](../src/editor/highlight.rs)).
 The tint swaps each piece's material for a copy pulled towards the subject's orange; it is
-depth-correct, so the part of an object hidden behind another stays as it was. The silhouette sees
-through: the lit pieces also go on a layer of their own (`MASK`), which a second `Camera3d` under
-the window's camera draws into a window-sized image, and a full-window `UiMaterial` traces that
-image's alpha, under the panels egui draws. So a mug inside a cabinet is traced, and the robot's
-stand under the table. The background is traced alone, since the pointer rests on it whenever it
-is on a wall or the floor, and an object reference, which draws nothing, keeps its box
+depth-correct, so the part of an object hidden behind another stays as it was. The silhouette shows
+through other objects: the lit pieces also go on a layer of their own (`MASK`), which a second
+`Camera3d` under the window's camera draws into a window-sized image, and a full-window `UiMaterial`
+traces that image's alpha, under the panels egui draws. So a mug inside a cabinet is traced, and the
+robot's stand under the table. The background is traced alone, since the pointer rests on it
+whenever it is on a wall or the floor, and an object reference, which draws nothing, keeps its box
 (`relations::Painter::light`).
 
 Two rules follow. **Any query for the view's camera filters on `PanOrbitCamera`**: there are two
-`Camera3d` once something has been hovered, and a bare `Single<&Camera>` stops matching, which skips
-its system without a word. And the highlight is state, not a gizmo: the callers ask for it every
-frame (`Painter::light`, which goes on to `Highlight::show`, or `Highlight::tint` for a tint
-alone), and `apply` puts back whatever was not asked for again, so a caller that stops asking is
-all it takes to turn it off. A piece asked for in another look is put back and lit afresh, keeping
-what it had before the first. The mask camera and the overlay are off while nothing is traced.
+`Camera3d` from the first frame the view's camera exists, the view's and the mask's, and a bare
+`Single<&Camera>` stops matching, which skips its system with no message. And the highlight is
+state, not a gizmo: the callers ask for it every frame (`Painter::light`, which goes on to
+`Highlight::show`, or `Highlight::tint` for a tint alone), and `apply` puts back whatever was not
+asked for again, so it turns off when its caller stops asking. A piece asked for in another look is
+put back and lit afresh, keeping what it had before the first. The mask camera and the overlay are
+off while nothing is traced.
 
 ## The menu in the view
 
@@ -311,8 +322,8 @@ It is egui's own menu, a `Popup` opened by hand at the pointer. `Response::conte
 widget to hang off, and a widget sensing clicks over the view would take every press from the
 camera. `secondary_clicked` is a press let go where it went down, so a right drag still pans. While
 the menu is open, egui reports a popup open, `EguiWantsInput::wants_any_pointer_input` holds, and
-the camera gate and the pick both leave the view alone: the layout keeps still behind the menu, and
-the click that closes it does nothing else. `remove` is offered only for an entry of a list; the
+the camera gate and the pick both leave the view alone: the layout does not move behind the menu,
+and the click that closes it does nothing else. `remove` is offered only for an entry of a list; the
 robot and the background are swapped, as on their cards.
 
 ## Adding an object
@@ -320,11 +331,12 @@ robot and the background are swapped, as on their cards.
 A click on a tile picks it. The details' add button, or a double click, adds it onto the node named
 in the menu beside the button: the anchor, unless another is picked. A drag drops it onto whatever
 it is let go over. Either way the add is two inserts — the object, then an `on` naming it — which
-`view._serve_requests` applies in order. Why every add carries an `on`, and which `on` params it
+`view._serve_requests` applies in order. With nothing to stand it on, no target and no anchor, the
+object goes in alone. Why an add carries an `on`, and which `on` params it
 gets, is in `additions` and `on_params` in [browser.rs](../src/editor/browser.rs). The drag, and how
 the target under the cursor is picked, is in [drop.rs](../src/editor/drop.rs) (module docs and
 `target`).
 
-A background or a robot is set from the details alone, with the `Set` of the registry name its card's
-menu sends: its tile senses no drag, and a double click only picks it. Either replaces a whole part
-of the scene, which a stray click should not do.
+A background or a robot is set from the details alone, with the `Set` of the registry name its
+card's menu sends: its tile senses no drag, and a double click only picks it. Either replaces a
+whole part of the scene, which an accidental click should not do.

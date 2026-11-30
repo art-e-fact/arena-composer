@@ -176,7 +176,7 @@ def add_spec_options(parser: argparse.ArgumentParser) -> None:
         type=Path,
         metavar="DIR",
         help=(
-            "Directory for downloaded USD assets (default: $ARENA_COMPOSER_ASSET_CACHE, else ~/.cache/arena-composer)."
+            "Directory for downloaded USD assets (default: $ARENA_COMPOSER_ASSET_CACHE, else ~/.cache/arena-composer/usd)."
             " SimReady Central's packages go to the Hugging Face cache ($HF_HOME) instead"
         ),
     )
