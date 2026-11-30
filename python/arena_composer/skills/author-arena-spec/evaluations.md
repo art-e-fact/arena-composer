@@ -29,8 +29,8 @@ one starts in a project where `arena-composer init` has run. It passes when `che
   is all eight.
 - **Every sample passing read as working.** An object nothing places, a pin on the anchor, the
   robot inside the table, a table that falls: each passes every check. `warnings` names them.
-- **A kind that cannot be the only subtask.** `NoTask`, `LiftObjectTask` and
-  `SortMultiObjectTask` validate as an atomic task and stop the sim when it builds them.
-  `check_spec` names them.
-- **A relative `prim_path` under an object.** It validates and fails at build. `get_prim_tree`
-  writes the whole path.
+- **A kind that cannot be the only subtask.** `LiftObjectTaskRL` and `SortMultiObjectTask` validate
+  as an atomic task and stop the sim when it builds them. `NoTask` is the reverse: it builds only
+  alone, and stops the sim among other subtasks. `check_spec` names both.
+- **A `prim_path` written from memory.** One that names no prim, or a prim with no box to place by,
+  is refused. `get_prim_tree` lists the paths a reference can name, each relative to its parent.

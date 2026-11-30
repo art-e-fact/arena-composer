@@ -392,14 +392,14 @@ fn panel(ui: &mut egui::Ui, form: &Form, state: &mut PanelState, pictures: &mut 
     shown
 }
 
-/// The robot, picked from the registered embodiments.
+/// The robot, picked from the registered embodiments, if the spec has one.
 ///
 /// A pick sets the registry name alone. The id stays, because relations, task
 /// params and CLI overrides name the robot by it; the old robot's params are
 /// Python's to sort, since only it can read what the new one's constructor
 /// takes.
 fn embodiment(ui: &mut egui::Ui, form: &Form, state: &mut PanelState) {
-    let node = &form.spec.embodiment;
+    let Some(node) = &form.spec.embodiment else { return };
     let path = [Step::from("embodiment")];
     section(ui, "embodiment", None, form.owner("embodiment"), state.revealing(&path), |ui| {
         let card = Card::new(&path, Icon::Node(Role::Embodiment)).summary(&node.registry_name).folded();

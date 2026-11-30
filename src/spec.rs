@@ -18,7 +18,8 @@ use std::collections::HashMap;
 #[serde(default)]
 pub struct Spec {
     pub env_name: String,
-    pub embodiment: Node,
+    /// None in a spec with no robot, which Arena's `main` takes.
+    pub embodiment: Option<Node>,
     pub background: Node,
     #[serde(deserialize_with = "null_is_empty")]
     pub objects: Vec<Node>,
@@ -38,7 +39,8 @@ impl Spec {
     /// keeps a dangling reference out of the spec — Arena rejects one, so the
     /// form is built not to express it.
     pub fn node_ids(&self) -> Vec<&str> {
-        let mut ids = vec![self.embodiment.id.as_str(), self.background.id.as_str()];
+        let mut ids: Vec<&str> = self.embodiment.iter().map(|node| node.id.as_str()).collect();
+        ids.push(self.background.id.as_str());
         ids.extend(self.objects.iter().map(|node| node.id.as_str()));
         ids.extend(self.object_sets.iter().map(|set| set.id.as_str()));
         ids.extend(self.object_references.iter().map(|node| node.id.as_str()));
@@ -401,9 +403,8 @@ mod tests {
         assert_eq!(params["z_limits"].as_range(), None);
     }
 
-    /// Python describes a kind with more than the form needs — whether Arena
-    /// marked it `agent_ready`, the params no control edits — for the MCP
-    /// server's `list_kinds`. A field this side does not know is skipped, so
+    /// Python describes a kind with more than the form needs — the params no
+    /// control edits — for the MCP server's `list_kinds`. A field this side does not know is skipped, so
     /// the vocabulary keeps decoding as Python's grows.
     #[test]
     fn a_kind_carrying_more_than_the_form_needs_decodes() {
@@ -413,7 +414,6 @@ mod tests {
                 "fields": [],
                 "summary": "Rests on.",
                 "unary": false,
-                "agent_ready": true,
                 "other_params": {"target_x_range": {"type": "tuple[float, float] | None", "required": false}},
             }],
         }))
@@ -512,5 +512,19 @@ mod tests {
 
         let spec: Spec = rmp_serde::from_slice(&packed).unwrap();
         assert_eq!(spec.node_ids(), ["droid", "table", "bowl", "snacks", "table_top"]);
+    }
+
+    /// Python sends a spec with no robot with `embodiment` null, as pydantic dumps it.
+    #[test]
+    fn a_spec_with_no_robot_has_no_embodiment() {
+        let packed = rmp_serde::to_vec_named(&serde_json::json!({
+            "embodiment": null,
+            "background": {"id": "table", "registry_name": "maple_table_robolab"},
+        }))
+        .unwrap();
+
+        let spec: Spec = rmp_serde::from_slice(&packed).unwrap();
+        assert_eq!(spec.embodiment, None);
+        assert_eq!(spec.node_ids(), ["table"]);
     }
 }

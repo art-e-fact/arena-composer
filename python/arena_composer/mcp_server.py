@@ -10,9 +10,9 @@ The server describes itself: ``INSTRUCTIONS`` below and each tool's own
 docstring are what a client shows the model, so they are the documentation for
 using these tools and there is no copy of it elsewhere to keep in step.
 
-Nothing here holds state. Every tool takes a spec path and leaves the result on
-disk, so an ``arena-view`` window open on the same spec redraws itself as the
-agent works — its watcher does not care who wrote the file.
+Nothing here holds state. The tools that edit take a spec path and leave the
+result on disk, so an ``arena-view`` window open on the same spec redraws itself
+as the agent works — its watcher does not care who wrote the file.
 """
 
 from __future__ import annotations
@@ -77,11 +77,14 @@ asset's USD, so they take seconds — make a run of edits, then check once.
 A failed edit is a normal result, not an error: it comes back as
 `{"ok": false, "errors": [...]}` with both files untouched, and so does a
 `describe_scene` of a spec that does not read, validate or build, and a
-`check_spec` of one. Read the errors and correct the call, or the spec: each
-names the file to fix when the spec is two, and a name, kind or id nothing
-declares comes with the closest that are. An edit on a spec that is already broken is refused only for what it introduces;
-what was wrong before comes back as `remaining_errors`, whether the edit
-landed or not, so a spec with two problems is repaired one edit at a time.
+`check_spec` of one. Read the errors and correct the call, or the spec. An
+edit's errors and `check_spec`'s each name the file to fix when the spec is
+two, and a name, kind or id nothing declares comes with the closest that are.
+`describe_scene` gives Arena's own message for these, without the file or the
+closest names, so run `check_spec` first. An edit on a spec that is already
+broken is refused only for what it introduces; what was wrong before comes
+back as `remaining_errors`, whether the edit landed or not, so a spec with two
+problems is repaired one edit at a time.
 
 `describe_scene` and `render_views` work best together. `describe_scene` says
 precisely where things landed; a picture shows what its numbers do not — an
@@ -224,11 +227,12 @@ async def _or_refused(progress: _Progress, doing: str, work: Callable[..., Any],
 
 @mcp.tool(annotations=_READ_ONLY)
 def search_assets(query: str = "", role: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
-    """Find assets to use as an object, background or embodiment `registry_name`.
+    """Find the assets a spec can name by `registry_name`: objects, backgrounds
+    and robots (embodiments).
 
-    Two sources. Arena's registry, with the Isaac Cap assets its own CLI adds
-    and whatever the modules in `ARENA_COMPOSER_IMPORTS` register — set in
-    `bin/arena-mcp`, which `arena-composer init --import MODULE` writes. And
+    Two sources. Arena's registry, with whatever the modules in
+    `ARENA_COMPOSER_IMPORTS` register — set in `bin/arena-mcp`, which
+    `arena-composer init --import MODULE` writes. And
     NVIDIA's SimReady props, searched once `reindex_assets` has built the local
     index: ~1,500 physics-ready objects on Isaac Sim's bucket, and ~700 more
     from SimReady Central, a Hugging Face dataset, under the category
@@ -246,11 +250,12 @@ def search_assets(query: str = "", role: str | None = None, limit: int = 20) -> 
     into the Hugging Face cache: tens to hundreds of megabytes.
 
     Args:
-        query: Words to match against an asset's name, tags and file name,
-            e.g. "banana" or "ycb bowl". Empty matches everything.
+        query: Words that must all appear in an asset's name, tags or file
+            name, e.g. "banana" or "ycb bowl". Search once for each
+            alternative. Empty matches everything.
         role: Restrict to "object", "background" or "embodiment".
-        limit: How many to return, best match first — registered before
-            SimReady.
+        limit: How many to return, best match first: a match in the name
+            before one only in a tag, then registered before SimReady.
     """
     with _quiet():
         return [_hit(asset) for asset in catalog.search(query, role=role, limit=limit)]
@@ -275,12 +280,14 @@ async def reindex_assets() -> dict[str, Any]:
     """Build the local index of NVIDIA's SimReady props, so `search_assets`
     finds them.
 
-    Needed once: the index is a file, kept until this runs again, and shared
-    with a viewer open on the same machine. Takes about a minute — a listing
-    of Isaac Sim's bucket and of SimReady Central, with no asset downloaded.
-    Run it again to pick up props published since. `central` is how many of
-    those indexed are SimReady Central's: the ones the bucket has not got,
-    less those known to be more than the one rigid body Arena spawns a prop as.
+    Needed once: the index is a file in the asset cache, kept until this runs
+    again, and shared with a viewer that uses the same cache. Takes about a
+    minute — a listing of Isaac Sim's bucket and of SimReady Central, with no
+    asset downloaded. Run it again to pick up props published since, or when
+    an upgrade has moved Isaac Sim's bucket: an index of the old bucket reads
+    as none. `central` is how many of those indexed are SimReady Central's:
+    the ones the bucket has not got, less those known to be more than the one
+    rigid body Arena spawns a prop as.
 
     Two keys say what went only partly: `central_error` where SimReady Central
     could not be listed, so the index kept the Central props it had, if any;
@@ -288,7 +295,14 @@ async def reindex_assets() -> dict[str, Any]:
     than one rigid body, so the last index's word on that was kept, if any.
     """
     started = time.monotonic()
-    assets, notes = await asyncio.to_thread(_reindex)
+    try:
+        assets, notes = await asyncio.to_thread(_reindex)
+    except ToolError:
+        raise
+    except Exception as error:
+        # No network, most often. A `ToolError`, or the SDK withholds the reason.
+        reason = f"{type(error).__name__}: {error}"
+        raise ToolError(f"the SimReady props could not be listed: {reason}") from error
     return {
         "indexed": len(assets),
         "central": sum(1 for asset in assets if asset.revision),
@@ -307,17 +321,19 @@ def _reindex() -> tuple[list[simready.RemoteAsset], dict[str, str]]:
 async def describe_scene(
     spec: str, seed: int | None = None, samples: int = 1, ctx: Context | None = None
 ) -> dict[str, Any]:
-    """Resolve a spec and report where every asset ended up.
+    """Solve a spec and report where every asset is, and whether the layout
+    passes its checks.
 
     This is the spec as the simulator would build it, not as it was written:
     positions come from the placement solver. Read the YAML itself for what
     was authored.
 
     `frame` is Arena's world: metres, `up` along +z, and `robot_forward` and
-    `robot_left`, the robot's own +x and +y in the world. An asset's heading
+    `robot_left`, the robot's own +x and +y in the world, where the spec has a
+    robot: Arena's `main` takes a spec without one. An asset's heading
     is its +x, as `face_to` turns it, and a yaw turns it counter-clockwise
-    from world +x toward +y. Arena's robots reach along their +x, but the
-    KUKA-Allegro reaches along its -x. `next_to`'s `side` names a world axis,
+    from world +x toward +y. Arena's robots reach along their +x.
+    `next_to`'s `side` names a world axis,
     not the robot's: with `robot_left` at [0, 1, 0], the robot's left is
     `positive_y`.
 
@@ -344,17 +360,17 @@ async def describe_scene(
     `distinct_layouts`, since samples can converge on the same layout.
 
     `warnings` lists what passes every check and still cannot work in the
-    sim: an object no relation places, which spawns at the origin; a
-    relation on an anchor, which the solver ignores, since an anchor stays
-    where it is configured; the robot's origin inside an anchor's box, where
-    it spawns inside it; a background that falls, being a rigid body with
-    nothing holding it up. A layout is done when its samples all pass and
-    `warnings` is empty.
+    sim: an object that no relation places and no `initial_pose` sets, which
+    spawns at the origin; a relation on an anchor, which the solver ignores,
+    since an anchor stays where it is configured; the robot's origin inside
+    an anchor's box, where it spawns inside it; a background that falls,
+    being a rigid body with nothing holding it up. A layout is done when its
+    samples all pass and `warnings` is empty.
 
     A light or a ground plane has nothing to place: it stays where it is
     configured, unsolved, with an empty box. A scene where nothing has a
-    relation reports every sample passed and every check in `not_run`: there
-    was nothing to check.
+    relation reports every sample passed, every check in `not_run` and no
+    `success`: there was nothing to check.
 
     Takes seconds, and longer the first time an asset is downloaded; progress
     is reported every ten seconds meanwhile. Eight samples cost about what
@@ -363,10 +379,11 @@ async def describe_scene(
 
     A spec that does not read, validate or build comes back as `{"ok": false,
     "errors": [...]}` with no layout: one line per object whose
-    `params.usd_path` cannot be used — a URL that is not on the server, or a
-    prop that is not the single rigid body the sim would spawn — one per
-    relation naming a light or a ground plane, which take none, or Arena's
-    own reason.
+    `params.usd_path` cannot be used — a URL that is not on the server, a
+    local file that is not there, or a prop that is not the single rigid body
+    the sim would spawn — one per relation naming a light or a ground plane,
+    which take none, one per object reference whose prim has no box to place
+    by, or Arena's own reason.
 
     Args:
         spec: Path to the task YAML.
@@ -389,11 +406,11 @@ async def describe_scene(
         # as a refused edit, and reads the same way. Returned rather than
         # raised: the SDK withholds any exception's message but `ToolError`'s.
         return {"ok": False, "errors": spec_edit.reasons(error)}
-    robot = next(asset for asset in dump["assets"] if asset["role"] == "embodiment")
+    robot = next((asset for asset in dump["assets"] if asset["role"] == "embodiment"), None)
     return {
         "env_name": dump["env_name"],
         "spec_path": dump["spec_path"],
-        "frame": _frame(robot["yaw_rad"]),
+        "frame": _frame(robot["yaw_rad"] if robot else None),
         "placement": dump["placement"],
         "warnings": dump["warnings"],
         "assets": [
@@ -415,8 +432,10 @@ async def describe_scene(
     }
 
 
-def _frame(yaw: float) -> dict[str, list[float]]:
-    """Arena's up, and the robot's own +x and +y in the world, turned by its `yaw`."""
+def _frame(yaw: float | None) -> dict[str, list[float]]:
+    """Arena's up, and the robot's own +x and +y in the world, turned by its `yaw`, if there is one."""
+    if yaw is None:
+        return {"up": [0.0, 0.0, 1.0]}
     cos, sin = math.cos(yaw), math.sin(yaw)
     return {"up": [0.0, 0.0, 1.0], "robot_forward": _rounded((cos, sin, 0.0)), "robot_left": _rounded((-sin, cos, 0.0))}
 
@@ -435,14 +454,17 @@ async def get_prim_tree(
     limit: Annotated[int, Field(ge=1)] = 100,
     ctx: Context | None = None,
 ) -> dict[str, Any]:
-    """The prims in the background's or an object's USD that an `object_references` entry can name.
+    """List the prims in the background's or an object's USD that an
+    `object_references` entry can name.
 
     A reference picks out part of an asset by its `prim_path` — a tabletop to
-    anchor on, a drawer for an affordance task to open. Only prims in physics
-    or collision can be one, so only those are listed, with their ancestors.
-    Of those, a prim with no default-purpose geometry — a collider authored as
-    a proxy or a guide, as many are — is left out too: Arena bounds only that,
-    so nothing could be placed on it or around it.
+    anchor on, a drawer for an affordance task to open. The prims in physics
+    or collision are listed, with their ancestors: a reference to any other
+    prim builds too, but has no body or collider to act on.
+    Of those, a prim with nothing Arena bounds is left out too, as nothing
+    could be placed on it or around it: Arena bounds a prim by its
+    default-purpose geometry, and on Arena's `main` a collider by its own
+    geometry too, a proxy or a guide as many are.
 
     Write a prim's `prim_path` as it comes, with `node_id` as the reference's
     `parent_id`: it is relative, and Arena expands it under that node's prim
@@ -520,13 +542,16 @@ def add_object(
 
 @mcp.tool()
 def remove_object(spec: str, id: str) -> dict[str, Any]:
-    """Remove an object from a scene, along with every relation naming it and
-    the object references inside it — a reference is a prim of the object's
-    USD — with their relations in turn. `changed` lists what went.
+    """Remove an object from a scene, with the relations that name it and the
+    object references inside it. `changed` lists what was removed.
 
-    A task param still pointing at it is left in place and refused as the
-    error this edit introduces — what to do about the task is a decision, not
-    a cleanup. Problems the spec had before come back as `remaining_errors`.
+    An object reference inside it is a prim of the object's USD, so it is
+    removed too, with the relations that name it in turn.
+
+    A task param or a CLI override still naming the object is left in place,
+    and the removal is refused as the error it would introduce — what to do
+    about them is a decision, not a cleanup. Problems the spec had before come back as
+    `remaining_errors`.
 
     Args:
         spec: Path to the task YAML.
@@ -538,11 +563,14 @@ def remove_object(spec: str, id: str) -> dict[str, Any]:
 
 @mcp.tool()
 def set_embodiment(spec: str, registry_name: str) -> dict[str, Any]:
-    """Change the robot a spec is built around.
+    """Change a spec's robot, its embodiment.
 
     Variants of one robot differ in how it is commanded — `droid_abs_joint_pos`
     against `droid_differential_ik` — and that is what a policy's action space
     has to match. `search_assets(role="embodiment")` lists them all.
+
+    A spec with no robot, which Arena's `main` takes, is refused: there is
+    none to change, so write its `embodiment` into the YAML.
 
     The embodiment keeps its `id`, which relations, task params and CLI
     overrides name it by. Its `params` keep what the new robot also takes and
@@ -618,7 +646,8 @@ async def render_views(
 
 @mcp.tool(annotations=_READ_ONLY)
 def check_spec(spec: str) -> dict[str, Any]:
-    """Validate a spec as Arena will read it: milliseconds, no solve, no asset read.
+    """Validate a spec as Arena will read it, in milliseconds: it solves
+    nothing and reads no asset.
 
     The check every edit tool runs before it writes, on the files as they are
     on disk — so this is what to run after editing the YAML by hand, before
@@ -658,7 +687,7 @@ def check_spec(spec: str) -> dict[str, Any]:
 
 @mcp.tool(annotations=_READ_ONLY)
 def list_kinds() -> dict[str, Any]:
-    """The relation and task kinds a spec can name, with the params each takes.
+    """List the relation and task kinds a spec can name, with the params each takes.
 
     `relations` and `tasks` carry one entry per registered kind: its `name` as
     the spec writes it, a `summary`, and `fields` — each param with its
@@ -667,8 +696,7 @@ def list_kinds() -> dict[str, Any]:
     either side of which may be `null` for an open side), whether it is
     `required`, and its `default`. `other_params` lists the params with a shape no field
     covers — a tuple range, a list of ids — by their annotated type.
-    `agent_ready` marks the kinds Arena vetted for its own agent; the rest are
-    registered all the same. A `unary` relation takes no `reference`.
+    A `unary` relation takes no `reference`.
     `compositions` is what `task.composition` may be.
 
     A task param that names entries — a `node_ref`, or a list of ids under

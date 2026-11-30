@@ -210,6 +210,16 @@ def test_describe_scene_reports_the_world_and_which_way_the_robot_faces(tmp_path
     assert described["warnings"] == []
 
 
+def test_a_scene_with_no_robot_has_no_robot_in_its_frame(tmp_path: Path, monkeypatch):
+    """Arena's main takes a spec with no robot (#1725)."""
+    spec = tmp_path / "task.yaml"
+    spec.write_text("task: [\n")
+    monkeypatch.setattr(mcp_server, "_resolve", lambda path, seed, samples: {**DUMP, "assets": DUMP["assets"][1:]})
+
+    described = json.loads(_call("describe_scene", spec=str(spec)).content[0].text)
+    assert described["frame"] == {"up": [0.0, 0.0, 1.0]}
+
+
 def test_a_long_solve_says_it_is_still_running(tmp_path: Path, monkeypatch):
     """A first download or a mesh-heavy solve runs for minutes with nothing to
     show. A heartbeat says it is still going, on one count that only climbs,
@@ -340,6 +350,17 @@ def test_a_reindex_says_what_it_got_only_part_of(monkeypatch):
     monkeypatch.setattr(simready, "build", lambda: ([], {"central_filter": note}))
     result = asyncio.run(mcp_server.reindex_assets())
     assert (result["indexed"], result["central"], result["central_filter"]) == (0, 0, note)
+
+
+def test_a_reindex_that_cannot_list_the_props_says_why(monkeypatch):
+    """No network is the usual reason, and the SDK withholds any message but a `ToolError`'s."""
+    from arena_composer import simready
+
+    def offline():
+        raise OSError("Network is unreachable")
+
+    monkeypatch.setattr(simready, "build", offline)
+    assert "could not be listed: OSError: Network is unreachable" in _refusal("reindex_assets")
 
 
 def test_the_skill_names_every_tool_the_server_has():

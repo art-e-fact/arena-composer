@@ -13,9 +13,39 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   page's `globalThis.arena_request`, and `view.serve` draws in any window that carries the same
   messages. When one process runs both, a solve and an MCP tool wait for each other, and two edits
   to one spec take turns rather than one writing over the other. `arena-view` itself is unchanged.
+- The SimReady Central props Arena now registers by name, such as `simready_central_small_wrench`
+  and `simready_central_slotted_screwdriver`, show their picture in the asset browser and are found
+  by their file name.
+- arena-composer runs on IsaacLab-Arena's `release/0.4.0` too, the first Arena release it runs on
+  (tested at 6372cd6e4a). There a collider authored as a proxy or a guide has no box Arena places
+  by, so `get_prim_tree` leaves it out and an object reference to one is refused, as before.
+- A spec with no robot, which Arena's `main` now takes, resolves, renders and opens in the panel,
+  which shows no robot card and the spatial graph no robot node. `describe_scene`'s `frame` then
+  gives `up` alone. Neither the panel nor `set_embodiment` adds a robot to such a spec: write its
+  `embodiment` into the YAML.
 
 ### Changed
 
+- arena-composer runs on IsaacLab-Arena's `main` at 0e4283bce6 and no longer on 1a73ce1d00, where
+  Arena's SimReady Central loader sat elsewhere: install it into an Arena venv at that commit, or on
+  `release/0.4.0`. On `main`, reinstall Arena there too, since it moved its G1 and policy packages
+  into folders of their own. `next_to` layouts differ from the ones 1a73ce1d00 solved from the same
+  seed, on either Arena: it now starts the subject on the side asked for and takes any gap within
+  `tolerance_m`, where it pulled the gap to `distance_m`.
+- On Arena's `main`, `check_spec` asks for the `initial_pose` of the object a lift task lifts only
+  for `LiftObjectTaskRL`. Arena's `main` replaced `LiftObjectTask` with a task that measures the
+  object's resting height as the episode runs, so it needs none, and it can be a spec's only subtask.
+- On Arena's `main`, `get_prim_tree` lists a collider authored as a proxy or a guide, which Arena
+  now places by there, and an object reference to one is no longer refused. One to the prim that
+  holds such colliders still is, and the line says to name the collider.
+- `check_spec` says what is wrong with a bare `on` under a relation's `kind` in Arena's words:
+  `YAML reads an unquoted 'on' as True; quote it: kind: 'on'`.
+- A SimReady Central prop already downloaded resolves without reaching huggingface.co.
+- A relation on a background with `collision_mode: mesh`, `is_anchor` included, is refused by
+  Arena's solve, and the `author-arena-spec` skill tells the agent to anchor an object reference to
+  the background's floor or counter instead.
+- The bimanual YAM, `yam_bimanual_abs_joint_pos`, new in Arena's `main`, resolves and draws as one
+  arm at the middle of its rig, inside the box that holds both arms.
 - A relation drawn over the layout lies on the surfaces its objects stand on, where it was lines in
   the air. What it allows is a tinted patch, rimmed where the relation bounds it and fading out
   where it leaves a side open. A bound `position_limits_box` or `position_limits_cylindrical` sets
@@ -24,9 +54,30 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   boxed, and what the relation refers to is tinted aqua. The other kinds keep their lines.
 - `on` is drawn in red where its subject can never fit inside the margin, as Arena's placement
   check finds: a banana on a bowl at the default 5 cm margin, say. It was drawn as if it fit.
+- The descriptions of the MCP tools `search_assets`, `describe_scene`, `get_prim_tree`,
+  `remove_object`, `set_embodiment`, `check_spec` and `list_kinds` open with a plainer sentence,
+  which is also the tool's row in the guide's table of tools.
+- The MCP tools' descriptions and the server's instructions are corrected where they said more than
+  the tools do. `search_assets` finds the assets that hold every word of the query, and no longer
+  mentions Isaac Cap assets, which Arena removed. `describe_scene` warns of an object only when it
+  has no relation and no `initial_pose`, and its errors are Arena's own messages, so the
+  instructions say to run `check_spec` first for the file and the closest names. `remove_object` is
+  also refused while a CLI override names the object. `get_prim_tree` no longer says that a
+  reference can name only a prim in physics or collision.
+- The `author-arena-spec` skill names the two position-limit relation kinds as a spec writes them,
+  `position_limits_box` and `position_limits_cylindrical`. It says to anchor each surface things
+  stand on, where it said to give the scene one anchor. To move an anchor that is an object
+  reference, it says to move the asset the reference is part of.
 
 ### Fixed
 
+- `reindex_assets` says why when the SimReady props cannot be listed, with no network for example.
+  The agent got a bare `Error executing tool`.
+- `--help` gives the asset cache's default as it is, `~/.cache/arena-composer/usd`.
+- Removing an object or an object reference takes the references nested inside its references with
+  it, as Arena now lets a reference's parent be an earlier reference, a cabinet's drawer say. The
+  removal was refused, and an edit to a spec holding one reported the inner reference's parent as
+  neither the background nor an object.
 - A fresh install no longer takes huggingface-hub 2, which leaves out the `httpx` that fetching a
   SimReady Central package needs.
 - An asset registered with Arena's `register_asset_factory`, a function rather than a class, is
@@ -35,6 +86,11 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   such as an Openable, accepts it. Naming one stopped the checks of task params with
   `TypeError: issubclass() arg 1 must be a class` on stderr, and so did a task param naming an id of
   the wrong class, in any project that registers one.
+
+### Removed
+
+- `list_kinds` no longer says which kinds are `agent_ready`: Arena dropped the mark. Its own agent
+  now offers a fixed list, three tasks and six relations.
 
 ## [0.7.0] - 2026-11-04
 
