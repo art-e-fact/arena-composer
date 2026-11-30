@@ -292,8 +292,9 @@ def warnings(spec: ArenaEnvGraphSpec, assets: dict[str, Any], entries: list[dict
         if relation.subject in anchors and relation.kind != "is_anchor"
     ]
     boxes = {entry["id"]: entry for entry in entries}
-    robot = boxes[spec.embodiment.id]
-    for node_id in sorted(anchors):
+    # Arena's main takes a spec with no robot (#1725), which then spawns inside nothing.
+    robot = boxes[spec.embodiment.id] if spec.embodiment is not None else None
+    for node_id in sorted(anchors) if robot else []:
         low, high = boxes[node_id]["world_bbox_min"], boxes[node_id]["world_bbox_max"]
         # A room's box holds the whole robot, as it should; a table's cannot.
         holds_robot = all(a <= b for a, b in zip(low, robot["world_bbox_min"])) and all(
@@ -379,10 +380,10 @@ def prim_tree(path: str | Path, node_id: str) -> list[dict[str, Any]]:
 
 def _node_meta(spec: ArenaEnvGraphSpec) -> dict[str, dict[str, Any]]:
     """Spec node id → role and spec-only fields, in the order the dump lists them."""
-    meta: dict[str, dict[str, Any]] = {
-        spec.embodiment.id: {"role": "embodiment", "registry_name": spec.embodiment.registry_name},
-        spec.background.id: {"role": "background", "registry_name": spec.background.registry_name},
-    }
+    meta: dict[str, dict[str, Any]] = {}
+    if spec.embodiment is not None:  # none: a spec with no robot, which Arena's main takes (#1725)
+        meta[spec.embodiment.id] = {"role": "embodiment", "registry_name": spec.embodiment.registry_name}
+    meta[spec.background.id] = {"role": "background", "registry_name": spec.background.registry_name}
     for obj in spec.objects:
         meta[obj.id] = {"role": "object", "registry_name": obj.registry_name}
     for object_set in spec.object_sets or []:

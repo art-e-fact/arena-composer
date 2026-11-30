@@ -488,17 +488,19 @@ fn details(ui: &mut egui::Ui, form: &Form, state: &mut Browser, listed: &[Listed
 fn action(ui: &mut egui::Ui, form: &Form, asset: &CatalogAsset, onto: &mut Option<String>) {
     let spec = &form.spec;
     let replaces = match asset.role.as_str() {
-        "background" => Some(("background", &spec.background)),
-        "embodiment" => Some(("embodiment", &spec.embodiment)),
+        "background" => Some(("background", Some(&spec.background))),
+        "embodiment" => Some(("embodiment", spec.embodiment.as_ref())),
         _ => None,
     };
     if let Some((key, node)) = replaces {
         // A pick sets the registry name alone, as the card's own menu does.
         let label = if key == "background" { "use as the background" } else { "use as the robot" };
-        let current = asset.is_named_by(node);
-        let button = ui.add_enabled(!current, egui::Button::new(label));
+        let current = node.is_some_and(|node| asset.is_named_by(node));
+        let button = ui.add_enabled(node.is_some() && !current, egui::Button::new(label));
         if current {
             button.on_disabled_hover_text("the scene's already");
+        } else if node.is_none() {
+            button.on_disabled_hover_text("the spec has no robot to replace");
         } else if button.clicked() {
             send(Request::Set {
                 path: vec![Step::from(key), Step::from("registry_name")],
@@ -520,8 +522,9 @@ fn action(ui: &mut egui::Ui, form: &Form, asset: &CatalogAsset, onto: &mut Optio
 /// robot. A pick naming a node since removed falls back to the anchor.
 fn onto_menu(ui: &mut egui::Ui, spec: &Spec, onto: &mut Option<String>) {
     let anchor = anchor(spec);
+    let robot = spec.embodiment.as_ref().map(|robot| robot.id.as_str());
     let targets: Vec<&str> =
-        spec.node_ids().into_iter().filter(|id| *id != spec.embodiment.id && Some(*id) != anchor).collect();
+        spec.node_ids().into_iter().filter(|id| Some(*id) != robot && Some(*id) != anchor).collect();
     if onto.as_deref().is_some_and(|id| !targets.contains(&id)) {
         *onto = None;
     }
@@ -545,8 +548,9 @@ fn key(asset: &CatalogAsset) -> (String, String) {
 
 /// The ids of the scene's nodes naming `asset`.
 fn in_scene<'a>(spec: &'a Spec, asset: &CatalogAsset) -> Vec<&'a str> {
-    [&spec.embodiment, &spec.background]
-        .into_iter()
+    spec.embodiment
+        .iter()
+        .chain([&spec.background])
         .chain(&spec.objects)
         .filter(|node| asset.is_named_by(node))
         .map(|node| node.id.as_str())

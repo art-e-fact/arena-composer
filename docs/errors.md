@@ -170,7 +170,7 @@ leaves — `objects: null`, `relations: 'on'` — since it runs on specs the val
    shape, naming the entry's path.
 2. Sweep before and after. From the template's checkout, with this repo on `PYTHONPATH` in Arena's
    venv, run `spec_edit.check` over every YAML with a `task` key under its `environments/` and under
-   Arena's `isaaclab_arena/` and `isaaclab_arena_environments/` — 126 specs at Arena aab4c7fb4a —
+   Arena's `isaaclab_arena/` and `isaaclab_arena_environments/` — 134 specs at Arena 0e4283bce6 —
    and diff the error lists. A new refusal is a bug in a shipped spec, which the pull request says,
    or a false refusal to fix.
 3. Plant the mistake in a copy of a spec and read the line, as the agent will.

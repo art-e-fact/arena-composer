@@ -84,7 +84,7 @@ def test_a_kind_lists_the_params_no_control_edits():
         "required": False,
         "default": None,
     }
-    assert by_name["LiftObjectTask"].other_params["goal_position_delta_xyz"]["default"] == [0.0, 0.0, 0.3]
+    assert by_name["LiftObjectTaskRL"].other_params["target_z_delta"]["default"] == [0.2, 0.4]
     assert by_name["SortMultiObjectTask"].other_params["pick_up_object_list"] == {
         "type": "list[Asset]",
         "required": True,

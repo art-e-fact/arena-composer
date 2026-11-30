@@ -160,9 +160,9 @@ venv at a commit its row names.
 
 Release 0.5.0 is synced with [dc77564](https://github.com/isaac-sim/IsaacLab-Arena/commit/dc77564362)
 (2026-10-20). arena-composer's `main` is synced with
-[aab4c7fb4a](https://github.com/isaac-sim/IsaacLab-Arena/commit/aab4c7fb4a) (2026-11-25), and runs
+[0e4283bce6](https://github.com/isaac-sim/IsaacLab-Arena/commit/0e4283bce6) (2026-11-29), and runs
 on [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) too, tested at
-[a2f421e918](https://github.com/isaac-sim/IsaacLab-Arena/commit/a2f421e918) (2026-11-21). There, a
+[6372cd6e4a](https://github.com/isaac-sim/IsaacLab-Arena/commit/6372cd6e4a) (2026-11-29). There, a
 collider authored as a proxy or a guide has no box to place by, so `get_prim_tree` leaves it out;
 Arena's `main` places by it.
 

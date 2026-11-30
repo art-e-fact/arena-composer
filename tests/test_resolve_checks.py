@@ -456,6 +456,14 @@ def test_the_warnings_name_what_passes_every_check_and_cannot_work(tmp_path: Pat
     ]
 
 
+def test_a_scene_with_no_robot_has_none_to_spawn_inside_an_anchor(tmp_path: Path):
+    """Arena's main takes a spec with no robot (#1725)."""
+    spec, assets, entries = scene(tmp_path, ([-0.35, -0.5, -0.35], [0.35, 0.5, 0.35]))
+    spec.embodiment = None
+    del assets["droid"]
+    assert [line.split(":")[0] for line in warnings(spec, assets, entries[1:])] == ["banana", "relations.1", "table"]
+
+
 def test_a_room_round_the_robot_and_a_ground_under_the_background_are_no_warning(tmp_path: Path):
     """A kitchen's box holds the robot standing in it, as a table's cannot. A ground plane in the
     spec holds a rigid background up, and so do one in the background's own default prim and Arena

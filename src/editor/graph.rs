@@ -71,7 +71,9 @@ impl Item {
         let at = |key: &str, index: usize| vec![Step::from(key), Step::from(index)];
         match self {
             Item::Relation(index) => (*index < spec.relations.len()).then(|| at("relations", *index)),
-            Item::Node(id) if spec.embodiment.id == *id => Some(vec![Step::from("embodiment")]),
+            Item::Node(id) if spec.embodiment.as_ref().is_some_and(|robot| robot.id == *id) => {
+                Some(vec![Step::from("embodiment")])
+            }
             Item::Node(id) if spec.background.id == *id => Some(vec![Step::from("background")]),
             Item::Node(id) => {
                 let within = |key: &str, index: Option<usize>| index.map(|index| at(key, index));
@@ -223,10 +225,9 @@ fn model<'a>(form: &'a Form, pictures: &mut Pictures) -> (Vec<Node<'a>>, Vec<Lin
         picture: None,
         chips: Vec::new(),
     };
-    let mut nodes = vec![
-        node(&spec.embodiment.id, Role::Embodiment, &spec.embodiment.registry_name),
-        node(&spec.background.id, Role::Background, &spec.background.registry_name),
-    ];
+    let robot = spec.embodiment.iter().map(|robot| node(&robot.id, Role::Embodiment, &robot.registry_name));
+    let mut nodes: Vec<_> = robot.collect();
+    nodes.push(node(&spec.background.id, Role::Background, &spec.background.registry_name));
     for entry in &spec.objects {
         let asset = form.asset(entry);
         nodes.push(Node {
@@ -984,7 +985,7 @@ mod tests {
             ..Default::default()
         };
         let mut form = Form::default();
-        form.spec.embodiment = entry("droid");
+        form.spec.embodiment = Some(entry("droid"));
         form.spec.background = entry("table");
         form.spec.objects = vec![entry("banana"), entry("bowl")];
         form.spec.object_references =

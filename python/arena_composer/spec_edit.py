@@ -851,7 +851,11 @@ def _value_problems(spec: Any) -> list[str]:
     from isaaclab_arena.environment_spec.arena_env_graph_task_conversion_utils import (
         find_node_ref_params_in_signature,
     )
-    from isaaclab_arena.tasks.lift_object_task import LiftObjectTask
+
+    try:  # Arena main: the RL lift alone reads it (#1750); its LiftObjectTask reads a rest pose as it runs (#1724)
+        from isaaclab_arena.tasks.reinforcement_learning.lift_object_task import LiftObjectTaskRL as PoseReadingLift
+    except ImportError:  # Arena release/0.4.0: LiftObjectTaskRL is a LiftObjectTask, and both read it
+        from isaaclab_arena.tasks.lift_object_task import LiftObjectTask as PoseReadingLift
 
     from arena_composer import catalog
 
@@ -904,7 +908,7 @@ def _value_problems(spec: Any) -> list[str]:
                         f" {_A_TYPE[off.object_type]}, where it needs a rigid body or a base"
                         + (fix if articulated else "")
                     )
-        lifted = params.get("lift_object") if issubclass(cls, LiftObjectTask) else None
+        lifted = params.get("lift_object") if issubclass(cls, PoseReadingLift) else None
         if (built := node(lifted)) and built.where.startswith(("objects.", "object_sets.")) and lifted not in anchors:
             # A factory may pose what it builds itself, which shows once it is called.
             if built.params.get("initial_pose") is None and isinstance(built.cls, type):

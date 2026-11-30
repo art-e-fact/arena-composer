@@ -17,17 +17,24 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   and `simready_central_slotted_screwdriver`, show their picture in the asset browser and are found
   by their file name.
 - arena-composer runs on IsaacLab-Arena's `release/0.4.0` too, the first Arena release it runs on
-  (tested at a2f421e918). There a collider authored as a proxy or a guide has no box Arena places
+  (tested at 6372cd6e4a). There a collider authored as a proxy or a guide has no box Arena places
   by, so `get_prim_tree` leaves it out and an object reference to one is refused, as before.
+- A spec with no robot, which Arena's `main` now takes, resolves, renders and opens in the panel,
+  which shows no robot card and the spatial graph no robot node. `describe_scene`'s `frame` then
+  gives `up` alone. Neither the panel nor `set_embodiment` adds a robot to such a spec: write its
+  `embodiment` into the YAML.
 
 ### Changed
 
-- arena-composer runs on IsaacLab-Arena's `main` at aab4c7fb4a and no longer on 1a73ce1d00, where
+- arena-composer runs on IsaacLab-Arena's `main` at 0e4283bce6 and no longer on 1a73ce1d00, where
   Arena's SimReady Central loader sat elsewhere: install it into an Arena venv at that commit, or on
   `release/0.4.0`. On `main`, reinstall Arena there too, since it moved its G1 and policy packages
   into folders of their own. `next_to` layouts differ from the ones 1a73ce1d00 solved from the same
   seed, on either Arena: it now starts the subject on the side asked for and takes any gap within
   `tolerance_m`, where it pulled the gap to `distance_m`.
+- On Arena's `main`, `check_spec` asks for the `initial_pose` of the object a lift task lifts only
+  for `LiftObjectTaskRL`. Arena's `main` replaced `LiftObjectTask` with a task that measures the
+  object's resting height as the episode runs, so it needs none, and it can be a spec's only subtask.
 - On Arena's `main`, `get_prim_tree` lists a collider authored as a proxy or a guide, which Arena
   now places by there, and an object reference to one is no longer refused. One to the prim that
   holds such colliders still is, and the line says to name the collider.

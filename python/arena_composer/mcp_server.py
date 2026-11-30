@@ -329,7 +329,8 @@ async def describe_scene(
     was authored.
 
     `frame` is Arena's world: metres, `up` along +z, and `robot_forward` and
-    `robot_left`, the robot's own +x and +y in the world. An asset's heading
+    `robot_left`, the robot's own +x and +y in the world, where the spec has a
+    robot: Arena's `main` takes a spec without one. An asset's heading
     is its +x, as `face_to` turns it, and a yaw turns it counter-clockwise
     from world +x toward +y. Arena's robots reach along their +x.
     `next_to`'s `side` names a world axis,
@@ -405,11 +406,11 @@ async def describe_scene(
         # as a refused edit, and reads the same way. Returned rather than
         # raised: the SDK withholds any exception's message but `ToolError`'s.
         return {"ok": False, "errors": spec_edit.reasons(error)}
-    robot = next(asset for asset in dump["assets"] if asset["role"] == "embodiment")
+    robot = next((asset for asset in dump["assets"] if asset["role"] == "embodiment"), None)
     return {
         "env_name": dump["env_name"],
         "spec_path": dump["spec_path"],
-        "frame": _frame(robot["yaw_rad"]),
+        "frame": _frame(robot["yaw_rad"] if robot else None),
         "placement": dump["placement"],
         "warnings": dump["warnings"],
         "assets": [
@@ -431,8 +432,10 @@ async def describe_scene(
     }
 
 
-def _frame(yaw: float) -> dict[str, list[float]]:
-    """Arena's up, and the robot's own +x and +y in the world, turned by its `yaw`."""
+def _frame(yaw: float | None) -> dict[str, list[float]]:
+    """Arena's up, and the robot's own +x and +y in the world, turned by its `yaw`, if there is one."""
+    if yaw is None:
+        return {"up": [0.0, 0.0, 1.0]}
     cos, sin = math.cos(yaw), math.sin(yaw)
     return {"up": [0.0, 0.0, 1.0], "robot_forward": _rounded((cos, sin, 0.0)), "robot_left": _rounded((-sin, cos, 0.0))}
 
@@ -565,6 +568,9 @@ def set_embodiment(spec: str, registry_name: str) -> dict[str, Any]:
     Variants of one robot differ in how it is commanded — `droid_abs_joint_pos`
     against `droid_differential_ik` — and that is what a policy's action space
     has to match. `search_assets(role="embodiment")` lists them all.
+
+    A spec with no robot, which Arena's `main` takes, is refused: there is
+    none to change, so write its `embodiment` into the YAML.
 
     The embodiment keeps its `id`, which relations, task params and CLI
     overrides name it by. Its `params` keep what the new robot also takes and

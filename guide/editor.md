@@ -74,9 +74,10 @@ An object's card shows its asset's picture, and has the colours of its node in t
 An add writes two entries: the object, and an `'on'` relation naming what it stands on. In a spec
 with no anchor, where the menu reads *nothing*, it writes the object alone.
 
-A spec has one robot and one background, so these are replaced, not added: click a robot's or a
-background's tile and press *use as the robot* or *use as the background*, or choose another from
-the menu in its card. Their tiles cannot be dragged.
+A spec has one background and at most one robot, so these are replaced, not added: click a robot's
+or a background's tile and press *use as the robot* or *use as the background*, or choose another
+from the menu in its card. Their tiles cannot be dragged. A spec with no robot, which Arena's `main`
+takes, has none to replace, and the panel cannot add one: write its `embodiment` into the YAML.
 
 SimReady props show in the browser after you press ⟳ in its header once, which lists them and
 fetches their pictures ([SimReady props](assets.md#simready-props)).

@@ -16,7 +16,7 @@ Arena reads the two as one document:
 | File | Holds |
 | --- | --- |
 | The task, under `environments/tasks/` | `env_name`, `external_yaml` and `task`, which says what the robot has to do. Also the settings for running it, such as `placer_params`, the placement solver's settings |
-| The scene, under `environments/scenes/` | [`embodiment`](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/concepts/embodiment/index.html), the robot, and `background`, `objects`, `object_sets`, `object_references` and `relations`: what is in the scene, and where it may go |
+| The scene, under `environments/scenes/` | [`embodiment`](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/concepts/embodiment/index.html), the robot, which Arena's `main` lets a scene leave out, and `background`, `objects`, `object_sets`, `object_references` and `relations`: what is in the scene, and where it may go |
 
 Give arena-composer's [commands](commands.md), its [visual editor](editor.md) and
 [your agent](agents.md) the path of the task. An edit goes to the file that holds the key it

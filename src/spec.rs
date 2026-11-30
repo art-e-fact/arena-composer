@@ -18,7 +18,8 @@ use std::collections::HashMap;
 #[serde(default)]
 pub struct Spec {
     pub env_name: String,
-    pub embodiment: Node,
+    /// None in a spec with no robot, which Arena's `main` takes.
+    pub embodiment: Option<Node>,
     pub background: Node,
     #[serde(deserialize_with = "null_is_empty")]
     pub objects: Vec<Node>,
@@ -38,7 +39,8 @@ impl Spec {
     /// keeps a dangling reference out of the spec — Arena rejects one, so the
     /// form is built not to express it.
     pub fn node_ids(&self) -> Vec<&str> {
-        let mut ids = vec![self.embodiment.id.as_str(), self.background.id.as_str()];
+        let mut ids: Vec<&str> = self.embodiment.iter().map(|node| node.id.as_str()).collect();
+        ids.push(self.background.id.as_str());
         ids.extend(self.objects.iter().map(|node| node.id.as_str()));
         ids.extend(self.object_sets.iter().map(|set| set.id.as_str()));
         ids.extend(self.object_references.iter().map(|node| node.id.as_str()));
@@ -510,5 +512,19 @@ mod tests {
 
         let spec: Spec = rmp_serde::from_slice(&packed).unwrap();
         assert_eq!(spec.node_ids(), ["droid", "table", "bowl", "snacks", "table_top"]);
+    }
+
+    /// Python sends a spec with no robot with `embodiment` null, as pydantic dumps it.
+    #[test]
+    fn a_spec_with_no_robot_has_no_embodiment() {
+        let packed = rmp_serde::to_vec_named(&serde_json::json!({
+            "embodiment": null,
+            "background": {"id": "table", "registry_name": "maple_table_robolab"},
+        }))
+        .unwrap();
+
+        let spec: Spec = rmp_serde::from_slice(&packed).unwrap();
+        assert_eq!(spec.embodiment, None);
+        assert_eq!(spec.node_ids(), ["table"]);
     }
 }
