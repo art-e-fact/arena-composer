@@ -29,7 +29,7 @@ TILES = [
         ((3.5, -4.2, 1.8), (2.3, -2.4, 1.0)),
     ),
     # Looking down, or the packing table's ground plane ends at a horizon.
-    ("tabletop_workshop", ((-0.5, -1.6, 1.35), (0.8, 0.25, 0.12))),
+    ("tabletop_workshop", ((1.6, -1.8, 1.5), (0.5, -0.1, 0.2))),
     ("kitchen_bench_replicator_l_shape_mustard_bowl", ((1.3, 0.0, 1.7), (-0.05, 1.5, 1.0))),
     ("kitchen_gshaped_humanoid", "top"),
 ]
