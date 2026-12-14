@@ -393,6 +393,7 @@ def test_arenas_own_downloads_of_a_url_go_through_the_cache(tmp_path: Path, monk
     module.retrieve_file_path = sys.modules["isaaclab.utils.assets"].retrieve_file_path
     monkeypatch.setitem(sys.modules, "arena_module", module)
     monkeypatch.setattr(robot_on_stand, "retrieve_file_path", robot_on_stand.retrieve_file_path)
+    monkeypatch.setattr(robot_on_stand, "unmirror_file_path", robot_on_stand.unmirror_file_path)
     monkeypatch.setattr(usd_assets, "localize", lambda url: f"cached {url}")
     usd_assets._copy_of.cache_clear()
     copies = {"/cache/isaaclab_usd_1/1/bowl.usd": "https://host/bowl.usd"}
@@ -446,6 +447,52 @@ def test_a_robot_on_a_stand_keeps_its_copy_and_reuses_it_while_the_server_has_no
     usd_assets._drop_copies()
     assert all(Path(copy).exists() for copy in made)
     assert not list((tmp_path / "kept").glob("*.tmp"))
+
+
+def test_a_robot_on_a_stand_names_its_kept_copies_not_their_urls(tmp_path: Path, monkeypatch):
+    """Arena names the URL each copy was downloaded from in the robot-on-stand USD it writes, which
+    usd-core cannot open: the robot would have no geometry in a process that downloaded it. The
+    file names the kept copies instead."""
+    import isaaclab_arena.embodiments.robot_on_stand_utils as robot_on_stand
+
+    from arena_composer import usd_assets
+
+    # A stand's top is at its origin, where Arena puts the bottom of the robot's base.
+    layers = {
+        "robot.usd": 'def Xform "panda" {\ndef Xform "base" {\ndef Cube "link" {\ndouble size = 0.2\n}\n}\n}',
+        "stand.usd": 'def Xform "stand" {\ndef Cube "box" {\n'
+        "float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]\n"
+        "double3 xformOp:translate = (0, 0, -0.5)\n"
+        'uniform token[] xformOpOrder = ["xformOp:translate"]\n}\n}',
+    }
+    downloads = {}
+
+    def download(url: str, download_dir: str, force_download: bool = False) -> str:
+        copy = tmp_path / "isaaclab_usd_1" / url.rsplit("/", 1)[1]
+        copy.parent.mkdir(exist_ok=True)
+        copy.write_text(f"#usda 1.0\n{layers[copy.name]}\n")
+        downloads[str(copy)] = url
+        return str(copy)
+
+    monkeypatch.setattr(usd_assets, "_cache_dir", tmp_path)
+    monkeypatch.setattr("isaaclab.utils.assets.retrieve_file_path", download)
+    monkeypatch.setattr("isaaclab.utils.assets._remote_fingerprint", lambda url: None)
+    # What Isaac Lab answers in the process that downloaded the copies.
+    monkeypatch.setattr(robot_on_stand, "unmirror_file_path", lambda path: downloads.get(path, ""))
+    monkeypatch.setattr(robot_on_stand, "retrieve_file_path", robot_on_stand.retrieve_file_path)
+    monkeypatch.setattr(robot_on_stand, "get_arena_asset_cache_dir", lambda: tmp_path / "arena" / "assets")
+    robot_on_stand._compose_on_stand_usd_cached.cache_clear()
+
+    usd_assets._route_retrievals()
+    composed = robot_on_stand.compose_on_stand_usd(
+        robot_on_stand.RobotPrimSpec("https://host/robot.usd", "/panda", "base", "stand"),
+        robot_on_stand.StandPrimSpec("https://host/stand.usd", "/stand", "payload", (0, 0, 0), (1.0, 1.0), 1.0),
+        stand_height_m=0.5,
+        output_basename="robot",
+    )
+    text = Path(composed).read_text(encoding="utf-8")
+    assert "://" not in text
+    assert all(copy in text for copy in downloads)
 
 
 def test_a_central_prop_is_read_from_the_hugging_face_cache(tmp_path: Path, monkeypatch):

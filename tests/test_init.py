@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from arena_composer import cli
-from arena_composer.cli import SKILLS, init, main
+from arena_composer.cli import SKILLS, init
 
 VENV = Path(sys.prefix)
 # The server imports Arena as it starts.
@@ -59,36 +58,6 @@ def test_a_venv_inside_the_project_moves_with_it(tmp_path: Path):
     assert result.returncode == 1
     assert not result.stdout
     assert f"no server at {tmp_path / 'b' / 'my env' / 'bin' / 'arena-mcp'}\n".encode() in result.stderr
-
-
-def test_an_import_reaches_the_server_through_a_stripped_environment(tmp_path: Path):
-    """A client starts the launcher with next to no environment, so the
-    launcher is where the imports have to come from. The space is there to be
-    quoted."""
-    server = tmp_path / "venv" / "bin" / "arena-mcp"
-    server.parent.mkdir(parents=True)
-    server.write_text('#!/usr/bin/env bash\necho "${ARENA_COMPOSER_IMPORTS}" >&2\n')
-    server.chmod(0o755)
-    init(tmp_path / "project", tmp_path / "venv", ("my_assets", "my tasks"))
-    result = subprocess.run(
-        [tmp_path / "project" / "bin" / "arena-mcp"], input=b"", capture_output=True, env={"PATH": os.environ["PATH"]}
-    )
-    assert result.returncode == 0, result.stderr.decode()
-    assert result.stderr == f"my_assets{os.pathsep}my tasks\n".encode()
-
-
-def test_an_import_a_kept_launcher_lacks_says_how_to_add_it(tmp_path: Path, capsys):
-    (tmp_path / "bin").mkdir()
-    (tmp_path / "bin" / "arena-mcp").write_text("#!/usr/bin/env bash\n")
-    assert main(["init", str(tmp_path), "--import", "my_assets"]) == 0
-    assert "add this line to it:\n  export ARENA_COMPOSER_IMPORTS=my_assets\n" in capsys.readouterr().err
-
-
-def test_a_kept_launcher_that_links_nowhere_gets_the_same_advice(tmp_path: Path, capsys):
-    (tmp_path / "bin").mkdir()
-    (tmp_path / "bin" / "arena-mcp").symlink_to(tmp_path / "gone")
-    assert main(["init", str(tmp_path), "--import", "my_assets"]) == 0
-    assert "add this line to it:" in capsys.readouterr().err
 
 
 def test_the_skills_are_linked_where_clients_look(tmp_path: Path):
@@ -169,21 +138,18 @@ def test_the_mcp_json_command_fails_loudly_outside_the_project(tmp_path: Path):
     assert b"arena-mcp" in result.stderr
 
 
-def test_a_module_that_does_not_import_is_one_line_on_stderr_and_exit_1(monkeypatch, capsys):
-    """`arena-view`, `arena-resolve-layout` and `arena-render` answer a bad
-    `--import` alike, before Arena is imported: the module and where it was
-    named, and nothing on stdout."""
+def test_a_plugin_that_does_not_import_is_one_line_on_stderr_and_exit_1(monkeypatch, capsys):
+    """`arena-view`, `arena-resolve-layout` and `arena-render` answer a broken
+    Arena plugin alike: the plugin, and nothing on stdout."""
     parser = argparse.ArgumentParser(prog="arena-render")
     cli.add_spec_options(parser)
-    args = parser.parse_args(["--import", "my_assets"])
+    line = "Arena plugin 'my_assets = my_assets.objects' does not import: RuntimeError: no such file"
 
-    def failing(imports):
-        assert imports == ("my_assets",)
-        raise ImportError("--import names my_assets, which does not import: no such module")
+    def failing():
+        raise ImportError(line)
 
-    monkeypatch.setattr(cli.catalog, "load_extensions", failing)
+    monkeypatch.setattr(cli.catalog, "load_plugins", failing)
     with pytest.raises(SystemExit) as exit:
-        cli.apply_spec_options(parser, args)
+        cli.apply_spec_options(parser, parser.parse_args([]))
     assert exit.value.code == 1
-    out, err = capsys.readouterr()
-    assert (out, err) == ("", "arena-render: --import names my_assets, which does not import: no such module\n")
+    assert capsys.readouterr() == ("", f"arena-render: {line}\n")

@@ -4,7 +4,6 @@ that stubs it tests the uninteresting half."""
 
 from __future__ import annotations
 
-import os
 import socket
 import sys
 from pathlib import Path
@@ -122,39 +121,52 @@ def test_a_task_param_naming_a_node_says_the_class_it_needs():
     assert not any(field.kind == "node_ref" for kind in catalog.relations() for field in kind.fields)
 
 
-@pytest.fixture
-def fresh_extensions():
-    """`load_extensions` runs once per process, and the catalog keeps what was
-    registered when first asked: both start over, and leave the next test the
-    same."""
-    catalog.load_extensions.cache_clear()
-    catalog.catalog.cache_clear()
-    yield
-    catalog.load_extensions.cache_clear()
-    catalog.catalog.cache_clear()
+#: A plugin's module registering an asset, a banana under another name.
+WIDGET = """\
+from isaaclab_arena.assets.object_library import BananaYcbRobolab
+from isaaclab_arena.assets.register import register_asset
+
+print("registering")
 
 
-def test_modules_are_imported_from_the_flag_and_the_variable(fresh_extensions, tmp_path: Path, monkeypatch):
-    for name in ("flag_extension", "variable_extension"):
-        (tmp_path / f"{name}.py").write_text("")
-    monkeypatch.syspath_prepend(tmp_path)
-    # An empty entry, as a trailing separator leaves, names nothing.
-    monkeypatch.setenv(catalog.IMPORTS, f"variable_extension{os.pathsep}")
-    catalog.load_extensions(("flag_extension",))
-    assert {"flag_extension", "variable_extension"} <= sys.modules.keys()
+@register_asset
+class Widget(BananaYcbRobolab):
+    registry_name = "composer_test_widget"
+"""
 
 
-def test_a_module_that_does_not_import_is_named_with_where_it_was_named(fresh_extensions, monkeypatch):
-    monkeypatch.setenv(catalog.IMPORTS, "no_such_extension")
-    with pytest.raises(ImportError) as refused:
-        catalog.load_extensions()
-    assert str(refused.value) == (
-        "ARENA_COMPOSER_IMPORTS names no_such_extension, which does not import: No module named 'no_such_extension'"
+def test_a_plugins_assets_are_found_and_its_prints_kept_off_stdout(install_plugins, capsys):
+    install_plugins({"composer_test_widget": WIDGET})
+    catalog.load_plugins()
+    assert [asset.registry_name for asset in catalog.search("composer_test_widget")] == ["composer_test_widget"]
+    assert capsys.readouterr() == ("", "registering\n")
+
+
+def test_a_plugin_that_raises_is_one_refusal_naming_it_each_time(install_plugins):
+    """Arena leaves itself unloaded after a plugin raises, and tries again on its next lookup, as
+    `load_plugins` does."""
+    install_plugins({"composer_test_broken": 'raise RuntimeError("no licence")\n'})
+    for _ in range(2):
+        with pytest.raises(ImportError) as refused:
+            catalog.load_plugins()
+        assert str(refused.value) == (
+            "Arena plugin 'composer_test_broken = composer_test_broken' does not import: RuntimeError: no licence"
+        )
+
+
+def test_a_plugin_may_not_start_isaac_sim(install_plugins):
+    """One that only probes for it loads: Isaac Lab's own probe catches `ModuleNotFoundError`. Arena
+    loads plugins in name order, so the probe goes first."""
+    install_plugins(
+        {
+            "composer_test_probe": "try:\n    import isaacsim\nexcept ModuleNotFoundError:\n    pass\n",
+            "composer_test_start_kit": "import isaacsim.core.api\n",
+        }
     )
-
-
-def test_a_module_that_raises_as_it_imports_is_named_too(fresh_extensions, tmp_path: Path, monkeypatch):
-    (tmp_path / "broken_extension.py").write_text("register(\n")
-    monkeypatch.syspath_prepend(tmp_path)
-    with pytest.raises(ImportError, match="^--import names broken_extension, which does not import: SyntaxError"):
-        catalog.load_extensions(("broken_extension",))
+    with pytest.raises(ImportError) as refused:
+        catalog.load_plugins()
+    assert str(refused.value).startswith(
+        "Arena plugin 'composer_test_start_kit = composer_test_start_kit' does not import:"
+        " ModuleNotFoundError: isaacsim: arena-composer runs without Isaac Sim"
+    )
+    assert "composer_test_probe" in sys.modules and "isaacsim" not in sys.modules

@@ -13,9 +13,9 @@ requires-python = ">=3.12"
 dynamic = ["version"]
 dependencies = [
     # Not on PyPI: installed into the venv Arena already built. Bounded to the
-    # minors this was tested against, since some of what it imports is private:
-    # main, and release/0.4.0, which still calls itself 0.3.0 as main does.
-    "isaaclab_arena>=0.3,<0.5",
+    # minor this was tested against, since some of what it imports is private:
+    # main and release/0.4.0, which both call themselves 0.4.0.
+    "isaaclab_arena>=0.4,<0.5",
     # SimReady Central: listing it, and fetching its packages into the Hugging Face cache. Below 2,
     # which swapped httpx for httpx2: `usd_assets` catches httpx's errors.
     "huggingface-hub>=0.36,<2",

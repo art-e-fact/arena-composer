@@ -73,9 +73,8 @@ https://github.com/user-attachments/assets/e12f425a-10ce-4ce5-8244-f8821096652d
 - `arena-composer new environments/tasks/<name>.yaml` starts a spec: a task, and the scene it
   includes, holding a pick-and-place that validates, solves and builds.
 
-A project that registers its own assets or kinds names the modules that do it: with
-`--import MODULE` on `arena-view`, `arena-render` and `arena-resolve-layout`, and with
-`init --import MODULE` for the MCP server
+A project that registers its own assets or kinds installs its package as an Arena plugin, and
+every command finds them
 ([Your project's assets and kinds](guide/assets.md#your-projects-assets-and-kinds)).
 
 ## The guide
@@ -150,9 +149,9 @@ follows to write a spec with the MCP tools ([Set up](guide/agents.md#set-up)):
 ### Which Arena it runs on
 
 Each release is synced with one commit of IsaacLab-Arena's `main`, and runs on the Arena release
-its row names, if any. Arena changes with no new version number, on `main` and on its release
-branches alike, so the install cannot check which one you have: install a release into an Arena
-venv at a commit its row names.
+its row names, if any. One Arena version number spans many commits, on `main` and on its release
+branches alike, so the install checks only the version: install a release into an Arena venv at a
+commit its row names.
 
 | arena-composer | IsaacLab-Arena `main` | IsaacLab-Arena release |
 | --- | --- | --- |
@@ -161,9 +160,12 @@ venv at a commit its row names.
 | 0.6.0 | [f8c3e789b2](https://github.com/isaac-sim/IsaacLab-Arena/commit/f8c3e789b2) (2026-10-27), on Isaac Lab 3.0 | none |
 
 Release 0.5.0 is synced with [dc77564](https://github.com/isaac-sim/IsaacLab-Arena/commit/dc77564362)
-(2026-10-20). arena-composer's `main` is synced with 0.8.0's commits. On release/0.4.0, a collider
-authored as a proxy or a guide has no box to place by, so `get_prim_tree` leaves it out; Arena's
-`main` places by it.
+(2026-10-20). arena-composer's `main` is synced with
+[3d1d683e0d](https://github.com/isaac-sim/IsaacLab-Arena/commit/3d1d683e0d) (2026-12-14), and runs
+on [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) too, tested at
+[0170057531](https://github.com/isaac-sim/IsaacLab-Arena/commit/0170057531) (2026-12-11). On
+release/0.4.0, a collider authored as a proxy or a guide has no box to place by, so
+`get_prim_tree` leaves it out; Arena's `main` places by it.
 
 ## Developing
 

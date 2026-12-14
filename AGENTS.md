@@ -51,7 +51,7 @@ the guide at them.
 | [viewer_process.py](python/arena_composer/viewer_process.py), [render_process.py](python/arena_composer/render_process.py) | the child processes Bevy runs in |
 | [render.py](python/arena_composer/render.py) | `arena-render`: specs → PNGs, headless; and the one-shot render `render_views` shares |
 | [mcp_server.py](python/arena_composer/mcp_server.py) | `arena-mcp` |
-| [cli.py](python/arena_composer/cli.py) | `arena-composer init`: the MCP launcher, client configs and skill links; `arena-composer new`; the `--seed`, `--asset-cache` and `--import` the spec commands share |
+| [cli.py](python/arena_composer/cli.py) | `arena-composer init`: the MCP launcher, client configs and skill links; `arena-composer new`; the `--seed` and `--asset-cache` the spec commands share |
 | [skills/](python/arena_composer/skills/) | Agent Skills the wheel ships and `init` links into a project; `new` copies `author-arena-spec`'s templates |
 | [_core.pyi](python/arena_composer/_core.pyi) | typed signatures for the compiled extension |
 

@@ -124,15 +124,15 @@ def _quiet():
     stream and the client fails to parse a message. Every tool does its work in
     here, importing included — the registries print while they populate.
 
-    So it is also where `catalog.load_extensions` runs, before any tool reads
+    So it is also where `catalog.load_plugins` runs, before any tool reads
     a registry. Not in `main()`: that imports Arena, seconds the handshake
-    would wait for and the first tool pays for anyway. A module that does not
+    would wait for and the first tool pays for anyway. A plugin that does not
     import is a refusal the agent can read and pass on.
     """
     # One tool body at a time, and none beside a solve: see `catalog.SOLVING`.
     with catalog.SOLVING, contextlib.redirect_stdout(sys.stderr):
         try:
-            catalog.load_extensions()
+            catalog.load_plugins()
         except ImportError as error:
             raise ToolError(str(error)) from error
         yield
@@ -221,6 +221,9 @@ async def _or_refused(progress: _Progress, doing: str, work: Callable[..., Any],
     other exception's is withheld."""
     try:
         return await progress.run(doing, work, *args)
+    except ToolError:
+        # A refusal already, `_quiet`'s for an Arena plugin that does not import.
+        raise
     except Exception as error:
         raise ToolError("\n".join(spec_edit.reasons(error))) from error
 
@@ -230,15 +233,14 @@ def search_assets(query: str = "", role: str | None = None, limit: int = 20) -> 
     """Find the assets a spec can name by `registry_name`: objects, backgrounds
     and robots (embodiments).
 
-    Two sources. Arena's registry, with whatever the modules in
-    `ARENA_COMPOSER_IMPORTS` register — set in `bin/arena-mcp`, which
-    `arena-composer init --import MODULE` writes. And
-    NVIDIA's SimReady props, searched once `reindex_assets` has built the local
-    index: ~1,500 physics-ready objects on Isaac Sim's bucket, and ~700 more
-    from SimReady Central, a Hugging Face dataset, under the category
-    `Central/...`. A SimReady hit shares one `registry_name` with every other
-    and is told apart by its `params`, which `add_object` has to be given as
-    they are. Never make a URL up; the index is where they come from.
+    Two sources. Arena's registry, with whatever the Arena plugins installed
+    in its venv register. And NVIDIA's SimReady props, searched once
+    `reindex_assets` has built the local index: ~1,500 physics-ready objects
+    on Isaac Sim's bucket, and ~700 more from SimReady Central, a Hugging Face
+    dataset, under the category `Central/...`. A SimReady hit shares one
+    `registry_name` with every other and is told apart by its `params`, which
+    `add_object` has to be given as they are. Never make a URL up; the index
+    is where they come from.
 
     A SimReady Central hit carries `credit`: its license is CC-BY-4.0, which
     asks for that credit wherever the spec or what is made with it is shared.
@@ -401,6 +403,9 @@ async def describe_scene(
     # stay answerable for all of them.
     try:
         dump = await _Progress(ctx).run(_resolving(path, seed), _resolve, path, seed, samples)
+    except ToolError:
+        # `_quiet`'s, for an Arena plugin that does not import: nothing wrong with the spec.
+        raise
     except Exception as error:
         # A spec that does not read, validate or build is the same normal case
         # as a refused edit, and reads the same way. Returned rather than

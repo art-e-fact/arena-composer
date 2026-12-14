@@ -30,15 +30,16 @@ problem is found, and where it shows.
 A refused edit, and your agent's `check_spec` tool, report each problem as one line:
 
 ```text
-../scenes/first_spec.yaml: objects.1.registry_name: Unknown asset registry_name 'bowl_ycb'; did you mean 'bowl_ycb_robolab'?
+../scenes/first_spec.yaml: objects.1.registry_name: Unknown asset registry_name 'bowl_ycb'. Check the spelling. For a component from an external package, install that package with an isaaclab_arena.plugins entry point for its registration module. Did you mean 'bowl_ycb_robolab'?
 ```
 
 - **The file** that holds the entry, as the task's `external_yaml` names it. It is given when the
   spec is a task and a scene.
 - **The entry.** `objects.1` is the second entry of `objects`, counting from 0.
-- **What is wrong, and the closest names that exist.** When no name is close, the line says to
-  import the module that registers it
-  ([Your project's assets and kinds](assets.md#your-projects-assets-and-kinds)).
+- **What is wrong, and the closest names that exist.** The sentences in the middle are Arena's:
+  a name nothing has registered comes from a package installed as an Arena plugin
+  ([Your project's assets and kinds](assets.md#your-projects-assets-and-kinds)). When no registered
+  name is close, the line ends there.
 
 ## When a problem is found
 

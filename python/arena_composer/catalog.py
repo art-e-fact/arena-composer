@@ -16,17 +16,16 @@ The kinds carry the form that edits them. Every parameter is inferred from the
 constructor rather than listed here, so a relation somebody registers
 themselves gets a form with no change to this file.
 
-What is registered depends on what has been imported, so every command calls
-:func:`load_extensions` before anything here is first asked.
+What is registered includes what Arena's plugins register, so every command
+calls :func:`load_plugins` before anything here is first asked.
 """
 
 from __future__ import annotations
 
 import contextlib
 import enum
-import importlib
+import importlib.abc
 import inspect
-import os
 import re
 import sys
 import threading
@@ -38,10 +37,6 @@ from functools import cache, lru_cache
 from pathlib import Path
 from typing import Any, get_args, get_origin, get_type_hints
 from urllib.parse import urlparse
-
-#: Modules every command imports before it reads a spec, separated by
-#: `os.pathsep`: a project's own assets and kinds, registered as a side effect.
-IMPORTS = "ARENA_COMPOSER_IMPORTS"
 
 #: Held around anything that solves or fills the registries, so one runs at a
 #: time in the process: `view._resolve`, and every MCP tool (`mcp_server._quiet`).
@@ -56,32 +51,56 @@ IMPORTS = "ARENA_COMPOSER_IMPORTS"
 SOLVING = threading.RLock()
 
 
-@cache
-def load_extensions(modules: tuple[str, ...] = ()) -> None:
-    """Import `modules` and the ones `ARENA_COMPOSER_IMPORTS` names, for what
-    they register.
+#: The note Arena adds to what a plugin raised: ``isaaclab_arena.assets.registries._load_arena_plugins``.
+_PLUGIN_NOTE = re.compile(r"Raised while loading Arena plugin '(.*)'\.")
 
-    Before the first :func:`catalog`, :func:`relations`, :func:`tasks` or
-    ``payload.kinds``: those are cached, and keep what was registered when
-    they were first asked. Raises an `ImportError` naming the module and
-    where it was named, for a command to print; a failure is not cached, so
-    the next call tries again.
+
+@cache
+def load_plugins() -> None:
+    """Have Arena register its own components, then import its plugins: the
+    modules installed packages list under the `isaaclab_arena.plugins` entry
+    point, for the assets and kinds they register.
+
+    Arena does this itself on its first registry lookup. Done here first, a
+    plugin that raises is one `ImportError` naming it, for a command to print,
+    rather than a traceback from whatever looked first; and Arena's prints, a
+    duplicate plugin's warning among them, go to stderr. Before the first
+    :func:`catalog`, :func:`relations`, :func:`tasks` or ``payload.kinds``,
+    which are cached. A failure is not cached: the next call tries again, as
+    Arena's next lookup would.
+
+    A plugin may not import `isaacsim` here: that starts Kit's EULA check,
+    which asks on stdout and exits where nobody can answer.
     """
-    # Arena and its registries print as they populate.
-    with contextlib.redirect_stdout(sys.stderr):
-        named = [(module, "--import") for module in modules]
-        named += [(module, IMPORTS) for module in os.environ.get(IMPORTS, "").split(os.pathsep) if module]
-        for module, source in named:
-            try:
-                importlib.import_module(module)
-            except ImportError as error:
-                raise ImportError(f"{source} names {module}, which does not import: {error}") from error
-            except Exception as error:
-                # A project's own module: a syntax error, or one it raises as
-                # it registers, is the same refusal, and says which.
-                raise ImportError(
-                    f"{source} names {module}, which does not import: {type(error).__name__}: {error}"
-                ) from error
+    from isaaclab_arena.assets.registries import ensure_assets_registered
+
+    finder = _RefuseIsaacSim()
+    sys.meta_path.insert(0, finder)
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            ensure_assets_registered()
+    except Exception as error:
+        plugin = next(filter(None, map(_PLUGIN_NOTE.fullmatch, getattr(error, "__notes__", ()))), None)
+        if plugin is None:
+            raise
+        raise ImportError(f"Arena plugin '{plugin[1]}' does not import: {type(error).__name__}: {error}") from error
+    finally:
+        sys.meta_path.remove(finder)
+
+
+class _RefuseIsaacSim(importlib.abc.MetaPathFinder):
+    """Fails an import of `isaacsim`, or a module in it, as if it were not
+    installed: a plugin that only probes for it catches `ModuleNotFoundError`,
+    as Isaac Lab's own probe does."""
+
+    def find_spec(self, name: str, path: Any = None, target: Any = None) -> None:
+        if name.partition(".")[0] == "isaacsim":
+            raise ModuleNotFoundError(
+                f"{name}: arena-composer runs without Isaac Sim, so a plugin imports it inside the code"
+                " that runs in a simulation, not as it loads",
+                name=name,
+            )
+        return None
 
 
 @dataclass(frozen=True)

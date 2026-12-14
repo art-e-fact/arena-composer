@@ -57,19 +57,64 @@ body, so a prop whose file holds none, or several, is refused when the spec is s
 
 ## Your project's assets and kinds
 
-Assets, relation kinds and task kinds that your project registers with Arena in its own Python code
-appear once the module that registers them is imported. Name the module in one of two ways:
+Your project can add assets, [relation kinds](specs.md#relations) and
+[task kinds](specs.md#the-task-and-the-scene) of its own, in Python code that registers them with
+Arena. An asset, for example, is a class that Arena's `@register_asset` decorator registers under its
+`registry_name`. This one is Arena's banana under another name:
 
-- `--import MODULE`, when you run `arena-view`, `arena-render` or `arena-resolve-layout`;
-- the environment variable `ARENA_COMPOSER_IMPORTS`, which the same commands read, with `:`
-  between modules.
+```python
+# my_package/assets.py
+from isaaclab_arena.assets.object_library import BananaYcbRobolab
+from isaaclab_arena.assets.register import register_asset
 
-Your agent's server takes no options, so it reads only the variable. [Set up](agents.md#set-up)
-covers how to set it for the server.
 
-When a spec names something that nothing has registered, and no registered name is close to it, the
-error in the visual editor and from your agent's `check_spec` tool says to import the module that
-registers it ([Reading an error](errors.md#reading-an-error)).
+@register_asset
+class MyBanana(BananaYcbRobolab):
+    registry_name = "my_banana"
+```
+
+What it registers appears in the visual editor and to your agent's tools, and a spec can name it,
+once its package is an Arena plugin: a package that lists the modules doing the registering under
+the `isaaclab_arena.plugins` entry point of its `pyproject.toml`.
+
+```toml
+[project.entry-points."isaaclab_arena.plugins"]
+my_assets = "my_package.assets"
+```
+
+The name on the left is yours to choose, one for each module: it names the plugin in an error, and
+Arena imports plugins in the order of these names. Install the package into the virtual environment
+Arena is installed in, where you installed arena-composer ([Install](../README.md#install)):
+
+```bash
+uv pip install --python <Arena's venv>/bin/python -e <your package>
+```
+
+With `-e`, an editable install, a change to a module needs no new install, but a change to the entry
+points does. Either way, the visual editor and your agent's server import plugins once and keep
+them: restart the editor, or your agent's client, to see a change.
+
+Arena imports every installed plugin before it first looks up a `registry_name` or a kind, in
+arena-composer and in Arena's own runners alike, so Arena finds your asset in Isaac Sim just as the
+visual editor does. The editor, the [commands](commands.md) and your agent's
+[MCP server](agents.md) need no option for it.
+[Arena's guide to plugins](https://isaac-sim.github.io/IsaacLab-Arena/main/pages/arena_in_your_repo/external_tasks_and_embodiments.html#registering-your-package-as-an-arena-plugin)
+has the rest of its rules.
+
+A plugin that raises an error as it is imported stops `arena-view`, `arena-render` and
+`arena-resolve-layout`, and every tool of your agent's server, with one line that names it:
+
+```text
+Arena plugin 'my_assets = my_package.assets' does not import: RuntimeError: ...
+```
+
+A plugin's module must not import `isaacsim` at its top: arena-composer runs without Isaac Sim, and
+that import would start it. Arena asks the same, since it can import a plugin before Isaac Sim
+starts. Import `isaacsim` inside the function that needs it.
+
+When a spec names something that nothing has registered, the error in the visual editor and from
+your agent's `check_spec` tool says, in Arena's words, to install the package that registers it as
+a plugin ([Reading an error](errors.md#reading-an-error)).
 
 ## Where downloads are kept
 

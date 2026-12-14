@@ -30,11 +30,8 @@ script for each client: `.mcp.json` for Claude Code, `.vscode/mcp.json` for VS C
 skill into `.agents/skills/` and `.claude/skills/`. Restart the client, and the tools of the
 server, which the configs name `arena`, appear.
 
-If your project registers assets or kinds of its own, name the module that does it with
-`init --import MODULE` ([Your project's assets and kinds](assets.md#your-projects-assets-and-kinds)).
-A client starts the server without your shell's environment variables, so `bin/arena-mcp` itself
-has to name the module. `init` does not change a `bin/arena-mcp` you already have: it prints the
-line to add to it.
+If your project registers assets or kinds of its own, install its package as an Arena plugin, and
+the server finds them ([Your project's assets and kinds](assets.md#your-projects-assets-and-kinds)).
 
 ## Ask for a scene
 
@@ -78,7 +75,8 @@ costs it about a thousand tokens to read.
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
 | The agent has no `arena` tools | `init` has not run in this project, or the client has not restarted since | Run `arena-composer init`, then restart the client |
-| An unknown asset, with a note about `--import` | An asset your project registers, in a module the server has not imported | Run `init --import MODULE`. If you already have `bin/arena-mcp`, add the line it prints |
+| An unknown asset your project registers | Its package is not installed in Arena's venv as an Arena plugin | Install it as one ([Your project's assets and kinds](assets.md#your-projects-assets-and-kinds)), then restart the client |
+| Every tool answers `Arena plugin '...' does not import` | A package installed in Arena's venv raises an error as Arena imports it | Fix the module the line names, or uninstall its package, then restart the client |
 | A tool answers with nothing but `Error executing tool` | A bug in arena-composer: a failure it expects comes with its reason | [Report it](https://github.com/art-e-fact/arena-composer/issues), with the spec |
 | Some of the eight layouts fail | A spec whose layouts pass only by luck | Let the agent fix the failing check. Choosing a seed whose layouts pass only hides it |
 | A spec that passes here fails in Isaac Sim | arena-composer does not check everything, such as whether the objects stay still once physics starts ([What is not checked](layouts.md#what-is-not-checked)) | Run the environment in Isaac Sim, as the template's Experiments do |

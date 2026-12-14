@@ -14,9 +14,6 @@ It links the skills this package ships into `.agents/skills/` and
 an upgrade updates the skill; one an earlier install left pointing elsewhere is
 pointed at this one.
 
-`--import MODULE` bakes `ARENA_COMPOSER_IMPORTS` into the launcher: the one
-place a client's stripped environment can get it from.
-
 Also the options the commands that solve a spec share: `add_spec_options` and
 `apply_spec_options`.
 """
@@ -41,7 +38,6 @@ TEMPLATES = SKILLS / "author-arena-spec" / "templates"
 
 #: `@SERVER@` becomes the venv's `arena-mcp`, relative to the project when the
 #: venv is inside it so the launcher can be checked in, else absolute.
-#: `@IMPORTS@` becomes `export_line()` under a comment, or nothing.
 LAUNCHER = """\
 #!/usr/bin/env bash
 # Start the arena_composer MCP server. Written by `arena-composer init`.
@@ -52,7 +48,7 @@ set -euo pipefail
 
 PROJECT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVER=@SERVER@
-@IMPORTS@
+
 if [[ ! -x "${SERVER}" ]]; then
   # Only stderr: on stdio, stdout is the protocol, and a client reads a
   # non-JSON line there as a broken server rather than a missing install.
@@ -81,12 +77,7 @@ CONFIGS = {
 }
 
 
-def export_line(imports: tuple[str, ...]) -> str:
-    """The launcher's line that has the server import `imports` first."""
-    return f"export {catalog.IMPORTS}={shlex.quote(os.pathsep.join(imports))}"
-
-
-def init(project: Path, venv: Path, imports: tuple[str, ...] = ()) -> list[tuple[Path, bool]]:
+def init(project: Path, venv: Path) -> list[tuple[Path, bool]]:
     """Write the launcher and the client configs into `project`, keeping any
     that already exist. Returns each file with whether it was written."""
     server = venv / "bin" / "arena-mcp"
@@ -98,12 +89,7 @@ def init(project: Path, venv: Path, imports: tuple[str, ...] = ()) -> list[tuple
     else:
         server_expr = shlex.quote(str(server))
 
-    exported = (
-        f"\n# Imported before any tool runs, for what they register with Arena.\n{export_line(imports)}\n"
-        if imports
-        else ""
-    )
-    files = {LAUNCHER_PATH: LAUNCHER.replace("@SERVER@", server_expr).replace("@IMPORTS@", exported)}
+    files = {LAUNCHER_PATH: LAUNCHER.replace("@SERVER@", server_expr)}
     files |= {name: json.dumps(config, indent=2) + "\n" for name, config in CONFIGS.items()}
 
     results = []
@@ -163,8 +149,8 @@ def new(task: Path) -> Path:
 
 
 def add_spec_options(parser: argparse.ArgumentParser) -> None:
-    """`--seed`, `--asset-cache` and `--import`, which `arena-view`,
-    `arena-resolve-layout` and `arena-render` take alike."""
+    """`--seed` and `--asset-cache`, which `arena-view`, `arena-resolve-layout`
+    and `arena-render` take alike."""
     parser.add_argument(
         "--seed",
         type=int,
@@ -180,23 +166,13 @@ def add_spec_options(parser: argparse.ArgumentParser) -> None:
             " SimReady Central's packages go to the Hugging Face cache ($HF_HOME) instead"
         ),
     )
-    parser.add_argument(
-        "--import",
-        dest="imports",
-        action="append",
-        default=[],
-        metavar="MODULE",
-        help=f"Import MODULE first, for the assets and kinds it registers with Arena; repeatable. "
-        f"${catalog.IMPORTS} names more, separated by '{os.pathsep}'",
-    )
 
 
 def apply_spec_options(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    """Import the modules `--import` and `ARENA_COMPOSER_IMPORTS` name, and
-    read USDs through `--asset-cache`. A module that does not import is one
-    line on stderr and exit 1."""
+    """Load Arena's plugins, and read USDs through `--asset-cache`. A plugin
+    that does not import is one line on stderr and exit 1."""
     try:
-        catalog.load_extensions(tuple(args.imports))
+        catalog.load_plugins()
     except ImportError as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     # Imported here: it imports pxr, which `init` and `new` have no use for.
@@ -213,14 +189,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     init_parser.add_argument(
         "project", nargs="?", default=".", type=Path, help="The project root (default: the working directory)"
-    )
-    init_parser.add_argument(
-        "--import",
-        dest="imports",
-        action="append",
-        default=[],
-        metavar="MODULE",
-        help="Have the server import MODULE first, for the assets and kinds it registers with Arena; repeatable",
     )
     new_parser = commands.add_parser(
         "new",
@@ -242,19 +210,11 @@ def main(argv: list[str] | None = None) -> int:
     if not (venv / "bin" / "arena-mcp").exists():
         print(f"arena-composer: {venv} has no arena-mcp; the launcher will not start", file=sys.stderr)
     try:
-        results = init(project, venv, tuple(args.imports))
+        results = init(project, venv)
     except (ValueError, OSError) as error:
         parser.error(str(error))
     for path, written in results:
         print(f"{'wrote' if written else 'kept '} {path.relative_to(project)}")
-    launcher = project / LAUNCHER_PATH
-    line = export_line(tuple(args.imports))
-    if args.imports and not (launcher.is_file() and line in launcher.read_text()):
-        print(
-            f"arena-composer: kept {LAUNCHER_PATH}, which does not import {', '.join(args.imports)}; "
-            f"delete it and run init again, or add this line to it:\n  {line}",
-            file=sys.stderr,
-        )
     return 0
 
 
