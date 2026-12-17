@@ -161,7 +161,7 @@ commit its row names.
 
 Release 0.5.0 is synced with [dc77564](https://github.com/isaac-sim/IsaacLab-Arena/commit/dc77564362)
 (2026-10-20). arena-composer's `main` is synced with
-[3d1d683e0d](https://github.com/isaac-sim/IsaacLab-Arena/commit/3d1d683e0d) (2026-12-14), and runs
+[443e9508c7](https://github.com/isaac-sim/IsaacLab-Arena/commit/443e9508c7) (2026-12-16), on Isaac Lab 3.1, and runs
 on [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) too, tested at
 [0170057531](https://github.com/isaac-sim/IsaacLab-Arena/commit/0170057531) (2026-12-11). On
 release/0.4.0, a collider authored as a proxy or a guide has no box to place by, so

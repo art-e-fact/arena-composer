@@ -1220,10 +1220,12 @@ def test_a_task_param_naming_a_node_of_the_wrong_class_is_refused(spec: Path):
     asserts the class its param is annotated with, once the sim has started."""
     ketchup = "- id: ketchup\n  registry_name: ketchup_bottle_hope_robolab\n  params: {}\n"
     (line,) = subtasks(spec, "  - kind: PlaceUprightTask\n    params: {placeable_object: ketchup}\n", objects=ketchup)
+    # The registered Placeables it names after that differ between Arena's commits.
     assert line.startswith(
         "task.yaml: task.subtasks.0.params.placeable_object: PlaceUprightTask needs a Placeable here, and 'ketchup'"
-        " is a ketchup_bottle_hope_robolab, which is not one; a Placeable is 'mug'"
+        " is a ketchup_bottle_hope_robolab, which is not one; a Placeable is "
     ), line
+    assert "'mug'" in line, line
 
     # A reference is an affordance by its one joint param.
     drawer = (
@@ -1461,7 +1463,8 @@ def test_what_an_asset_factory_builds_is_left_to_the_build(
     ketchup = "- id: ketchup\n  registry_name: ketchup_bottle_hope_robolab\n  params: {}\n"
     upright = "  - kind: PlaceUprightTask\n    params: {placeable_object: ketchup}\n"
     (line,) = subtasks(spec, upright, objects=crate + ketchup)
-    assert "'ketchup' is a ketchup_bottle_hope_robolab, which is not one; a Placeable is 'mug'" in line, line
+    assert "'ketchup' is a ketchup_bottle_hope_robolab, which is not one; a Placeable is " in line, line
+    assert "'mug'" in line and "crate" not in line, line
 
     # A whole subtask written naming it keeps it, beside an Openable it would be pointed at.
     oven = "- id: oven\n  registry_name: microwave\n  params: {}\n"

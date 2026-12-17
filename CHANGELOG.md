@@ -14,9 +14,9 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
   and the MCP tools load every installed plugin, with no option to set. A plugin that raises as it
   is imported stops each command, and each MCP tool, with one line that names it, as does one that
   imports `isaacsim` as it loads.
-- arena-composer runs on IsaacLab-Arena's `main` at 3d1d683e0d and on `release/0.4.0` at
-  0170057531, which load Arena plugins, and no longer on 0.8.0's commits, which do not. It requires
-  `isaaclab_arena` 0.4.
+- arena-composer runs on IsaacLab-Arena's `main` at 443e9508c7, on Isaac Lab 3.1, and on
+  `release/0.4.0` at 0170057531, which load Arena plugins, and no longer on 0.8.0's commits, which do
+  not. It requires `isaaclab_arena` 0.4.
 - The error for an unknown asset, relation kind or task kind holds Arena's advice to install the
   package that registers it as a plugin, with the closest registered names after it:
   `Unknown asset registry_name 'bowl_ycb'. Check the spelling. ... Did you mean 'bowl_ycb_robolab'?`.
