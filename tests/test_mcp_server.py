@@ -288,16 +288,25 @@ def test_the_cheap_tools_stay_off_stdout_too(capsys, monkeypatch, tmp_path: Path
     assert captured.out == "", f"reached the protocol stream: {captured.out!r}"
 
 
-def test_an_import_that_fails_is_a_refusal_the_agent_reads(monkeypatch):
-    """Loaded on the first tool call, not at startup, so a bad
-    ARENA_COMPOSER_IMPORTS reaches the agent rather than a client's log."""
+def test_a_plugin_that_does_not_import_is_the_same_refusal_from_every_tool(monkeypatch, tmp_path: Path):
+    """Loaded on the first tool call, not at startup, so a broken Arena plugin
+    reaches the agent rather than a client's log; and as itself, never as a
+    problem with the spec."""
+    line = "Arena plugin 'my_assets = my_assets.objects' does not import: RuntimeError: no such file"
 
-    def failing(modules=()):
-        raise ImportError("ARENA_COMPOSER_IMPORTS names my_assets, which does not import: No module named 'my_assets'")
+    def failing():
+        raise ImportError(line)
 
-    monkeypatch.setattr(mcp_server.catalog, "load_extensions", failing)
-    with pytest.raises(ToolError, match="^ARENA_COMPOSER_IMPORTS names my_assets, which does not import"):
-        mcp_server.list_kinds()
+    spec = tmp_path / "tasks" / "first_spec.yaml"
+    cli.new(spec)
+    monkeypatch.setattr(mcp_server.catalog, "load_plugins", failing)
+    for tool, arguments in [
+        ("list_kinds", {}),
+        ("describe_scene", {"spec": str(spec)}),
+        ("render_views", {"spec": str(spec)}),
+        ("get_prim_tree", {"spec": str(spec), "node_id": "banana"}),
+    ]:
+        assert _refusal(tool, **arguments) == f"Error executing tool {tool}: {line}"
 
 
 def test_check_spec_answers_a_broken_spec_as_a_result(tmp_path: Path):

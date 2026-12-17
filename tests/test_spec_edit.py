@@ -967,25 +967,42 @@ def broken(spec: Path, old: str, new: str, file: Path | None = None) -> list[str
     return spec_edit.check(spec).errors
 
 
+#: What Arena says after a name none of its registries knows.
+PLUGIN_HINT = (
+    "Check the spelling. For a component from an external package, install that package with an"
+    " isaaclab_arena.plugins entry point for its registration module."
+)
+
+
 def test_a_name_nothing_registers_comes_with_the_closest_that_are(spec: Path):
     """And with the file to fix: the scene, spelled as the include spells it."""
     assert broken(spec, "registry_name: banana_ycb_robolab", "registry_name: bananna_ycb_robolab") == [
-        "../scenes/scene.yaml: objects.0.registry_name: Unknown asset registry_name 'bananna_ycb_robolab';"
-        " did you mean 'banana_ycb_robolab'?"
+        "../scenes/scene.yaml: objects.0.registry_name: Unknown asset registry_name 'bananna_ycb_robolab'."
+        f" {PLUGIN_HINT} Did you mean 'banana_ycb_robolab'?"
     ]
 
 
-def test_a_name_nothing_registered_is_close_to_points_at_the_import(spec: Path):
-    (line,) = broken(spec, "registry_name: banana_ycb_robolab", "registry_name: my_private_widget")
-    assert line.endswith(
-        "nothing registered is close. A module of the project that registers it has to be imported"
-        " first: `--import MODULE`, or ARENA_COMPOSER_IMPORTS in bin/arena-mcp"
-    ), line
+def test_a_name_nothing_registered_is_close_to_is_left_to_arenas_hint(spec: Path):
+    """Arena's line already says where such a name comes from: a package's plugin."""
+    assert broken(spec, "registry_name: banana_ycb_robolab", "registry_name: my_private_widget") == [
+        f"../scenes/scene.yaml: objects.0.registry_name: Unknown asset registry_name 'my_private_widget'. {PLUGIN_HINT}"
+    ]
+
+
+def test_a_spec_may_name_what_a_plugin_registers(spec: Path, install_plugins):
+    install_plugins(
+        {
+            "composer_test_widget": "from isaaclab_arena.assets.object_library import BananaYcbRobolab\n"
+            "from isaaclab_arena.assets.register import register_asset\n"
+            "register_asset(type('Widget', (BananaYcbRobolab,), {'registry_name': 'composer_test_widget'}))\n"
+        }
+    )
+    assert broken(spec, "registry_name: banana_ycb_robolab", "registry_name: composer_test_widget") == []
 
 
 def test_a_kind_and_an_id_come_with_the_closest_too(spec: Path):
     assert broken(spec, "- kind: 'on'\n  subject: distractor", "- kind: nxt_to\n  subject: distractor") == [
-        "../scenes/scene.yaml: relations.2: Unknown relation kind 'nxt_to'; did you mean 'next_to'?"
+        f"../scenes/scene.yaml: relations.2: Unknown relation kind 'nxt_to'. {PLUGIN_HINT} Did you mean 'next_to'?"
     ]
     scene_of(spec).write_text(SCENE)
     # Arena's line is a sentence, so the hint follows as one; the task file owns `task`.
@@ -1203,10 +1220,12 @@ def test_a_task_param_naming_a_node_of_the_wrong_class_is_refused(spec: Path):
     asserts the class its param is annotated with, once the sim has started."""
     ketchup = "- id: ketchup\n  registry_name: ketchup_bottle_hope_robolab\n  params: {}\n"
     (line,) = subtasks(spec, "  - kind: PlaceUprightTask\n    params: {placeable_object: ketchup}\n", objects=ketchup)
+    # The registered Placeables it names after that differ between Arena's commits.
     assert line.startswith(
         "task.yaml: task.subtasks.0.params.placeable_object: PlaceUprightTask needs a Placeable here, and 'ketchup'"
-        " is a ketchup_bottle_hope_robolab, which is not one; a Placeable is 'mug'"
+        " is a ketchup_bottle_hope_robolab, which is not one; a Placeable is "
     ), line
+    assert "'mug'" in line, line
 
     # A reference is an affordance by its one joint param.
     drawer = (
@@ -1444,7 +1463,8 @@ def test_what_an_asset_factory_builds_is_left_to_the_build(
     ketchup = "- id: ketchup\n  registry_name: ketchup_bottle_hope_robolab\n  params: {}\n"
     upright = "  - kind: PlaceUprightTask\n    params: {placeable_object: ketchup}\n"
     (line,) = subtasks(spec, upright, objects=crate + ketchup)
-    assert "'ketchup' is a ketchup_bottle_hope_robolab, which is not one; a Placeable is 'mug'" in line, line
+    assert "'ketchup' is a ketchup_bottle_hope_robolab, which is not one; a Placeable is " in line, line
+    assert "'mug'" in line and "crate" not in line, line
 
     # A whole subtask written naming it keeps it, beside an Openable it would be pointed at.
     oven = "- id: oven\n  registry_name: microwave\n  params: {}\n"

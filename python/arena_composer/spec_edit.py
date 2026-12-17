@@ -422,8 +422,7 @@ class SpecFiles:
         """`lines`, the problems with the merged `spec`, as an agent can act on
         them: each starts with the file to fix, where the spec is two, spelled
         as the include spells it; and a name, kind or id nothing declares
-        comes with the closest that are — or, for a name nothing registered
-        is close to, with how to import what registers it.
+        comes with the closest that are.
         """
         explained = []
         for line in lines:
@@ -505,12 +504,6 @@ _UNKNOWN = (
     (re.compile(r"(\w+)\.[\w.]+: '([^']*)' is not "), "slot"),
 )
 
-_IMPORT_HINT = (
-    "nothing registered is close. A module of the project that registers it has to be imported"
-    " first: `--import MODULE`, or ARENA_COMPOSER_IMPORTS in bin/arena-mcp"
-)
-
-
 def _hint(line: str, spec: Any) -> str:
     """What to add to `line` about the name or id it says nothing declares."""
     try:
@@ -523,8 +516,7 @@ def _hint(line: str, spec: Any) -> str:
             section, value = match[1], match[2]
         else:
             section, value = kind, match[1]
-        registered = kind in ("asset", "relation", "task")
-        if registered:
+        if kind in ("asset", "relation", "task"):
             from arena_composer import catalog
 
             names = {
@@ -545,9 +537,8 @@ def _hint(line: str, spec: Any) -> str:
     except Exception:
         # A hint is a nicety; the line it would have gone on is the answer.
         return ""
-    if close:
-        return f"did you mean {_either([repr(name) for name in close])}?"
-    return _IMPORT_HINT if registered else ""
+    # Nothing close: Arena's own line says how a package registers a name, as a plugin.
+    return f"did you mean {_either([repr(name) for name in close])}?" if close else ""
 
 
 def _either(options: list[str]) -> str:

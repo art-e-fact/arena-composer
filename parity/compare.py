@@ -72,7 +72,7 @@ def main() -> int:
         from arena_composer import catalog
         from arena_composer.usd_assets import use_local_asset_cache
 
-        catalog.load_extensions(())
+        catalog.load_plugins()
         use_local_asset_cache(None)
         del suites["setup"]
         for spec in args.specs:

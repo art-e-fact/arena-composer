@@ -6,6 +6,37 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
 
 ## [Unreleased]
 
+### Changed
+
+- Assets, relation kinds and task kinds that your own package registers are found once the package
+  is installed in Arena's venv as an Arena plugin, listing its modules under the
+  `isaaclab_arena.plugins` entry point, as Arena's own runners find them. The commands, the panel
+  and the MCP tools load every installed plugin, with no option to set. A plugin that raises as it
+  is imported stops each command, and each MCP tool, with one line that names it, as does one that
+  imports `isaacsim` as it loads.
+- arena-composer runs on IsaacLab-Arena's `main` at 443e9508c7, on Isaac Lab 3.1, and on
+  `release/0.4.0` at 0170057531, which load Arena plugins, and no longer on 0.8.0's commits, which do
+  not. It requires `isaaclab_arena` 0.4.
+- The error for an unknown asset, relation kind or task kind holds Arena's advice to install the
+  package that registers it as a plugin, with the closest registered names after it:
+  `Unknown asset registry_name 'bowl_ycb'. Check the spelling. ... Did you mean 'bowl_ycb_robolab'?`.
+  Where no name is close, the note about `--import` is gone.
+- The `author-arena-spec` skill tells the user to install a package as an Arena plugin for an
+  unknown asset of their own, and passes on a plugin that does not import.
+
+### Removed
+
+- `--import MODULE` on `arena-view`, `arena-render` and `arena-resolve-layout`, the environment
+  variable `ARENA_COMPOSER_IMPORTS`, and `arena-composer init --import MODULE`. Install the package
+  that registers your assets as an Arena plugin instead. A `bin/arena-mcp` that `init --import`
+  wrote still sets the variable, which nothing reads now: delete that line.
+
+### Fixed
+
+- On Arena's commits since 0.8.0's, a robot on a stand, such as DROID, no longer comes out with no
+  geometry, failing its spec with `no bounded geometry found`, in a process that downloaded the
+  robot's files.
+
 ## [0.8.0] - 2026-11-30
 
 ### Added

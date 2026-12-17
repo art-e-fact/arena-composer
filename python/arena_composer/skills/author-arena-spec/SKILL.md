@@ -77,8 +77,9 @@ the conventions of a spec, and what to do when a check fails.
 | --- | --- | --- |
 | `relations.N.kind: YAML reads an unquoted 'on' as True; quote it` | A bare `on` | Write `kind: 'on'` |
 | `... Input should be a valid string; ... quote it` | A bare `on`, `off`, `yes` or `no` in another field | Quote it |
-| `Unknown asset registry_name 'x'; did you mean ...?` | A guessed name | Take one from `search_assets` |
-| `Unknown asset ...` with a note about `--import` | The project's own asset, not registered yet | Its module goes in `ARENA_COMPOSER_IMPORTS` in `bin/arena-mcp`; tell the user |
+| `Unknown asset registry_name 'x'. ... Did you mean ...?` | A guessed name | Take one from `search_assets` |
+| `Unknown asset ...` with no name close, for the project's own asset | Its package is not installed as an Arena plugin | Tell the user: the package lists its module under the `isaaclab_arena.plugins` entry point and is installed in Arena's venv; then the client restarts |
+| `Arena plugin '...' does not import: ...` | An installed package that raises as Arena imports it | Tell the user, quoting the line; every tool refuses until it is fixed |
 | `... references unknown reference 'x'` or `... unknown node 'x'` | An id the spec does not declare | Add the object, or correct the id |
 | `K needs a, b` or `K takes no 'x'; did you mean 'y'?` | Wrong params for a kind | Read the kind's `fields` in `list_kinds` |
 | `K takes no task_description ... cannot be a spec's only subtask` | A kind Arena cannot build alone | Pair it only with subtasks the goal has. If the goal is that kind alone, report that it cannot be built |

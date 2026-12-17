@@ -66,7 +66,7 @@ SPECS = [
 
 THEMES = sorted((Path(__file__).parent / "themes").glob("*.yaml"))
 
-catalog.load_extensions(())
+catalog.load_plugins()
 use_local_asset_cache(None)
 
 

@@ -111,11 +111,10 @@ follows ([Set up](agents.md#set-up)). A script or a config that exists already i
 | Option | What it sets |
 | --- | --- |
 | `--seed N` | The seed that fixes which layouts the solver finds. Without it, the spec's `placer_params.placement_seed` is used, or 42 where the spec has none ([Layouts and seeds](layouts.md#layouts-and-seeds)) |
-| `--import MODULE` | A module of your project to import first, for the assets and kinds it registers. Repeat it for several ([Your project's assets and kinds](assets.md#your-projects-assets-and-kinds)) |
 | `--asset-cache DIR` | The folder downloaded assets are kept in ([Where downloads are kept](assets.md#where-downloads-are-kept)) |
 
-`arena-mcp` takes no options. In their place it reads the environment variables
-`ARENA_COMPOSER_IMPORTS` and `ARENA_COMPOSER_ASSET_CACHE` ([Assets](assets.md)).
+`arena-mcp` takes no options. In place of `--asset-cache` it reads the environment variable
+`ARENA_COMPOSER_ASSET_CACHE` ([Assets](assets.md)).
 
 ## See also
 

@@ -96,8 +96,9 @@ def _route_retrievals() -> None:
     imports the function by name, so every module holding it is repointed, and the one it comes
     from for later imports. A forced download is left to Isaac Lab: nothing Arena builds asks for one.
 
-    The robot on a stand is the exception: Arena writes it to a file of its own, which other
-    processes read, so its copies stay (:func:`_kept_copy`).
+    The robot on a stand is the exception: Arena writes it to a file of its own, which later
+    processes read, so its copies stay (:func:`_kept_copy`). Arena names the URL each copy came from
+    in that file, which usd-core cannot open, so there it is given none, and the file names the copies.
     """
     import isaaclab.utils.assets
     import isaaclab_arena.embodiments.robot_on_stand_utils as robot_on_stand
@@ -117,6 +118,7 @@ def _route_retrievals() -> None:
         if getattr(module, "__dict__", {}).get("retrieve_file_path") is retrieve_file_path:
             module.retrieve_file_path = retrieve
     robot_on_stand.retrieve_file_path = _kept_copy
+    robot_on_stand.unmirror_file_path = lambda path: ""
 
 
 @functools.cache
@@ -133,10 +135,10 @@ def _copy_of(path: str, mtime: float) -> str:
 def _kept_copy(path: str) -> str:
     """``retrieve_file_path`` for Arena's robot on a stand, whose USD references what this returns.
 
-    Arena writes that USD to ``~/.cache/isaaclab_arena/usd/robot_on_stand/``, one file for each
-    robot, height and footprint, which every process rewrites and any running beside it reads, an
-    Isaac Sim run among them. The robot's and the stand's copies are therefore never removed, and a
-    later process reuses them, so they do not pile up: a DROID's are 32 MB. A marker in ``kept/``
+    Arena writes that USD to ``~/.cache/isaaclab_arena/usd/robot_on_stand/`` once, named by a hash
+    of its text, and a later process that composes the same text reads that file. The robot's and
+    the stand's copies are therefore never removed, and a later process reuses them, so the text
+    stays the same and neither the copies nor the files pile up: a DROID's copies are 32 MB. A marker in ``kept/``
     names each with the revision of the server's file it was made from, and a new one is made when
     the server reports another; one the server does not answer for reuses the last. The revision is
     the root layer's: a change on the server to a layer it references alone, such as the stand's
