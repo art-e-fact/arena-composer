@@ -6,17 +6,20 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
 ### Changed
 
 - Assets, relation kinds and task kinds that your own package registers are found once the package
   is installed in Arena's venv as an Arena plugin, listing its modules under the
   `isaaclab_arena.plugins` entry point, as Arena's own runners find them. The commands, the panel
   and the MCP tools load every installed plugin, with no option to set. A plugin that raises as it
-  is imported stops each command, and each MCP tool, with one line that names it, as does one that
-  imports `isaacsim` as it loads.
+  is imported stops `arena-view`, `arena-render` and `arena-resolve-layout`, and each MCP tool,
+  with one line that names it, as does one that needs `isaacsim` as it loads.
 - arena-composer runs on IsaacLab-Arena's `main` at 443e9508c7, on Isaac Lab 3.1, and on
   `release/0.4.0` at 0170057531, which load Arena plugins, and no longer on 0.8.0's commits, which do
-  not. It requires `isaaclab_arena` 0.4.
+  not. It requires `isaaclab_arena` 0.4: each `arena-*` command, `arena-mcp` among them, checks it
+  as it starts, and refuses another version, or a venv with no Arena, with one line on stderr.
 - The error for an unknown asset, relation kind or task kind holds Arena's advice to install the
   package that registers it as a plugin, with the closest registered names after it:
   `Unknown asset registry_name 'bowl_ycb'. Check the spelling. ... Did you mean 'bowl_ycb_robolab'?`.
@@ -33,14 +36,13 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
 
 ### Fixed
 
-- On Arena's commits since 0.8.0's, a robot on a stand, such as DROID, no longer comes out with no
-  geometry, failing its spec with `no bounded geometry found`, in a process that downloaded the
-  robot's files.
+- On the Arena commits 0.9.0 runs on, a robot on a stand, such as DROID, no longer comes out with no
+  geometry, failing its spec with `no bounded geometry found`, on the run that downloads the robot's
+  files.
 - Installing arena-composer into Arena's venv no longer changes Arena's own packages, beyond the
   newer `pydantic` and `uvicorn` its MCP server needs. On Arena's `main` since 2026-12-15, it took
-  `viser` down from 1.1.1 to 0.2.23, which Isaac Lab's viser visualizer does not run on. Each
-  `arena-*` command, `arena-mcp` among them, now refuses an Arena other than 0.4 as it starts, with
-  one line on stderr, where the install refused it before.
+  `viser` down from 1.1.1 to 0.2.23, which Isaac Lab's viser visualizer does not run on. Arena is no
+  longer a dependency of the package: the commands check its version instead.
 
 ## [0.8.0] - 2026-11-30
 
@@ -634,7 +636,8 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
 - The first release on its own: `arena-view`, `arena-resolve-layout`, `arena-mcp` and
   `arena-composer init`, as a manylinux wheel attached to the GitHub Release.
 
-[Unreleased]: https://github.com/art-e-fact/arena-composer/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/art-e-fact/arena-composer/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/art-e-fact/arena-composer/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/art-e-fact/arena-composer/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/art-e-fact/arena-composer/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/art-e-fact/arena-composer/compare/v0.5.0...v0.6.0
