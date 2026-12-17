@@ -11,10 +11,12 @@ broken server rather than a missing install.
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import importlib.util
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -153,3 +155,36 @@ def test_a_plugin_that_does_not_import_is_one_line_on_stderr_and_exit_1(monkeypa
         cli.apply_spec_options(parser, parser.parse_args([]))
     assert exit.value.code == 1
     assert capsys.readouterr() == ("", f"arena-render: {line}\n")
+
+
+@pytest.mark.parametrize(
+    ("installed", "refusal"),
+    [
+        ("0.5.0", "arena-composer runs on IsaacLab-Arena 0.4, and this venv has 0.5.0"),
+        ("0.3.1", "arena-composer runs on IsaacLab-Arena 0.4, and this venv has 0.3.1"),
+        (None, "IsaacLab-Arena is not installed here: arena-composer runs in Arena 0.4's venv"),
+    ],
+)
+def test_a_command_refuses_an_arena_of_another_minor_or_none_before_importing_it(monkeypatch, installed, refusal):
+    """pyproject.toml does not name Arena (`cli.ARENA_SERIES` says why), so this is the check the
+    install used to make. `view` imports Arena as it loads, so it is not imported at all."""
+
+    def version(name: str) -> str:
+        assert name == "isaaclab_arena"
+        if installed is None:
+            raise importlib.metadata.PackageNotFoundError(name)
+        return installed
+
+    monkeypatch.setattr(importlib.metadata, "version", version)
+    monkeypatch.delitem(sys.modules, "arena_composer.view", raising=False)
+    with pytest.raises(SystemExit) as exit:
+        cli.arena_view()
+    assert exit.value.code == f"arena-view: {refusal}"
+    assert "arena_composer.view" not in sys.modules
+
+
+def test_every_arena_command_starts_through_the_check():
+    scripts = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())["project"]["scripts"]
+    commands = {name: scripts[name] for name in scripts if name.startswith("arena-") and name != "arena-composer"}
+    assert commands == {name: f"arena_composer.cli:{name.replace('-', '_')}" for name in commands}
+    assert all(callable(getattr(cli, name.replace("-", "_"))) for name in commands)

@@ -15,12 +15,15 @@ an upgrade updates the skill; one an earlier install left pointing elsewhere is
 pointed at this one.
 
 Also the options the commands that solve a spec share: `add_spec_options` and
-`apply_spec_options`.
+`apply_spec_options`; and the `arena-*` commands' entry points, which check
+the venv's Arena version before anything imports it.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib
+import importlib.metadata
 import json
 import os
 import shlex
@@ -179,6 +182,55 @@ def apply_spec_options(parser: argparse.ArgumentParser, args: argparse.Namespace
     from arena_composer.usd_assets import use_local_asset_cache
 
     use_local_asset_cache(args.asset_cache)
+
+
+#: The Arena minor this runs on, since some of what it imports is private: main and release/0.4.0,
+#: which both call themselves 0.4.0. Checked by the `arena-*` commands as they start, not declared
+#: in pyproject.toml: as a dependency, installing arena-composer re-solves all of Arena's
+#: requirements without the overrides Arena's own lockfile is solved with, and moves packages Arena
+#: pinned. With Arena's main overriding websockets past viser 1.1's bound, that took viser to 0.2.
+ARENA_SERIES = "0.4"
+
+
+def check_arena() -> None:
+    """Raise `ImportError` unless the venv's Arena is of :data:`ARENA_SERIES`."""
+    try:
+        version = importlib.metadata.version("isaaclab_arena")
+    except importlib.metadata.PackageNotFoundError:
+        raise ImportError(
+            f"IsaacLab-Arena is not installed here: arena-composer runs in Arena {ARENA_SERIES}'s venv"
+        ) from None
+    if version.split(".")[:2] != ARENA_SERIES.split("."):
+        raise ImportError(f"arena-composer runs on IsaacLab-Arena {ARENA_SERIES}, and this venv has {version}")
+
+
+def _run(prog: str, module: str) -> int:
+    """`module`'s `main`, once :func:`check_arena` passes. Checked before the
+    import, since `resolve_layout` and `simready` import Arena as they load: a
+    wrong Arena is then one line on stderr, not a traceback from whichever of
+    its names moved."""
+    try:
+        check_arena()
+    except ImportError as error:
+        sys.exit(f"{prog}: {error}")
+    return importlib.import_module(f"arena_composer.{module}").main()
+
+
+# The `arena-*` commands' entry points.
+def arena_resolve_layout() -> int:
+    return _run("arena-resolve-layout", "resolve_layout")
+
+
+def arena_view() -> int:
+    return _run("arena-view", "view")
+
+
+def arena_render() -> int:
+    return _run("arena-render", "render")
+
+
+def arena_mcp() -> int:
+    return _run("arena-mcp", "mcp_server")
 
 
 def main(argv: list[str] | None = None) -> int:

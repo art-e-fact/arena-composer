@@ -36,6 +36,11 @@ the wheel's, from `Cargo.toml`, and each is a GitHub Release whose notes are its
 - On Arena's commits since 0.8.0's, a robot on a stand, such as DROID, no longer comes out with no
   geometry, failing its spec with `no bounded geometry found`, in a process that downloaded the
   robot's files.
+- Installing arena-composer into Arena's venv no longer changes Arena's own packages, beyond the
+  newer `pydantic` and `uvicorn` its MCP server needs. On Arena's `main` since 2026-12-15, it took
+  `viser` down from 1.1.1 to 0.2.23, which Isaac Lab's viser visualizer does not run on. Each
+  `arena-*` command, `arena-mcp` among them, now refuses an Arena other than 0.4 as it starts, with
+  one line on stderr, where the install refused it before.
 
 ## [0.8.0] - 2026-11-30
 
