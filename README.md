@@ -150,8 +150,8 @@ follows to write a spec with the MCP tools ([Set up](guide/agents.md#set-up)):
 
 Each release is synced with one commit of IsaacLab-Arena's `main`, and runs on the Arena release
 its row names, if any. One Arena version number spans many commits, on `main` and on its release
-branches alike, so the install checks only the version: install a release into an Arena venv at a
-commit its row names.
+branches alike, so arena-composer checks only the version, as each command starts: install a
+release into an Arena venv at a commit its row names.
 
 | arena-composer | IsaacLab-Arena `main` | IsaacLab-Arena release |
 | --- | --- | --- |

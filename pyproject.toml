@@ -12,10 +12,7 @@ license-files = ["LICENSE-*"]
 requires-python = ">=3.12"
 dynamic = ["version"]
 dependencies = [
-    # Not on PyPI: installed into the venv Arena already built. Bounded to the
-    # minor this was tested against, since some of what it imports is private:
-    # main and release/0.4.0, which both call themselves 0.4.0.
-    "isaaclab_arena>=0.4,<0.5",
+    # Not isaaclab_arena, which the commands check as they start instead: see `cli.ARENA_SERIES`.
     # SimReady Central: listing it, and fetching its packages into the Hugging Face cache. Below 2,
     # which swapped httpx for httpx2: `usd_assets` catches httpx's errors.
     "huggingface-hub>=0.36,<2",
@@ -33,10 +30,10 @@ dependencies = [
 ]
 
 [project.scripts]
-arena-resolve-layout = "arena_composer.resolve_layout:main"
-arena-view = "arena_composer.view:main"
-arena-render = "arena_composer.render:main"
-arena-mcp = "arena_composer.mcp_server:main"
+arena-resolve-layout = "arena_composer.cli:arena_resolve_layout"
+arena-view = "arena_composer.cli:arena_view"
+arena-render = "arena_composer.cli:arena_render"
+arena-mcp = "arena_composer.cli:arena_mcp"
 arena-composer = "arena_composer.cli:main"
 
 [project.urls]
