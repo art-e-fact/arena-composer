@@ -150,22 +150,20 @@ follows to write a spec with the MCP tools ([Set up](guide/agents.md#set-up)):
 
 Each release is synced with one commit of IsaacLab-Arena's `main`, and runs on the Arena release
 its row names, if any. One Arena version number spans many commits, on `main` and on its release
-branches alike, so arena-composer checks only the version, as each command starts: install a
-release into an Arena venv at a commit its row names.
+branches alike, so arena-composer checks only the version, as each `arena-*` command starts:
+install a release into an Arena venv at a commit its row names.
 
 | arena-composer | IsaacLab-Arena `main` | IsaacLab-Arena release |
 | --- | --- | --- |
+| 0.9.0 | [443e9508c7](https://github.com/isaac-sim/IsaacLab-Arena/commit/443e9508c7) (2026-12-16), on Isaac Lab 3.1 | [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) at [0170057531](https://github.com/isaac-sim/IsaacLab-Arena/commit/0170057531) (2026-12-11) |
 | 0.8.0 | [0e4283bce6](https://github.com/isaac-sim/IsaacLab-Arena/commit/0e4283bce6) (2026-11-29), on Isaac Lab 3.0 | [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) at [6372cd6e4a](https://github.com/isaac-sim/IsaacLab-Arena/commit/6372cd6e4a) (2026-11-29) |
 | 0.7.0 | [1a73ce1d00](https://github.com/isaac-sim/IsaacLab-Arena/commit/1a73ce1d00) (2026-11-03), on Isaac Lab 3.0 | none |
 | 0.6.0 | [f8c3e789b2](https://github.com/isaac-sim/IsaacLab-Arena/commit/f8c3e789b2) (2026-10-27), on Isaac Lab 3.0 | none |
 
 Release 0.5.0 is synced with [dc77564](https://github.com/isaac-sim/IsaacLab-Arena/commit/dc77564362)
-(2026-10-20). arena-composer's `main` is synced with
-[443e9508c7](https://github.com/isaac-sim/IsaacLab-Arena/commit/443e9508c7) (2026-12-16), on Isaac Lab 3.1, and runs
-on [release/0.4.0](https://github.com/isaac-sim/IsaacLab-Arena/tree/release/0.4.0) too, tested at
-[0170057531](https://github.com/isaac-sim/IsaacLab-Arena/commit/0170057531) (2026-12-11). On
-release/0.4.0, a collider authored as a proxy or a guide has no box to place by, so
-`get_prim_tree` leaves it out; Arena's `main` places by it.
+(2026-10-20). arena-composer's `main` is synced with 0.9.0's commits. On release/0.4.0, a collider
+authored as a proxy or a guide has no box to place by, so `get_prim_tree` leaves it out; Arena's
+`main` places by it.
 
 ## Developing
 
